@@ -8,6 +8,7 @@ node_modules/
 dist/
 dist-*/
 .release-check/
+.*-export-*/
 web-build/
 playwright-report/
 test-results/
