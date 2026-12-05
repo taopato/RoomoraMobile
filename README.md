@@ -1,60 +1,44 @@
 # Roomora Mobile
 
-Mobil build, TestFlight, Google Play Internal Testing, OTA ve sürüm yükseltme
-akışı için [Mobil Sürüm Akışı](docs/MOBILE_RELEASE_FLOW.md) belgesine bakın.
+Roomora, ev arkadaşlarının veya birlikte seyahat edenlerin ortak harcamalarını takip ettiği iOS ve Android uygulaması. Kira ve faturalarda ya da otel, yemek ve ulaşım giderlerinde ödeyen kişiyi ve paya katılan üyeleri seçebilirsiniz. Uygulama her üyenin borcunu, alacağını ve bekleyen ödemelerini gösterir.
 
-Roomora, ev ve gezi gruplarının ortak harcamalarını kişi bazında paylaşan Expo tabanlı mobil uygulamadır. Aynı hesaplama akışı kira ve faturalar için de otel, yemek ve ulaşım için de çalışır.
+[App Store](https://apps.apple.com/app/id6800784560) · [Google Play](https://play.google.com/store/apps/details?id=com.taopato.roomora)
 
-## Uygulama
-
-| Ana Sayfa | Giderler | Faturalar |
+| Ana sayfa | Giderler | Faturalar |
 | --- | --- | --- |
-| ![Ana Sayfa](media/store/home-tr-01-home.png) | ![Giderler](media/store/home-tr-02-expenses.png) | ![Faturalar](media/store/home-tr-05-bills.png) |
+| ![Roomora ana sayfası](media/store/home-tr-01-home.png) | ![Roomora gider listesi](media/store/home-tr-02-expenses.png) | ![Roomora fatura listesi](media/store/home-tr-05-bills.png) |
 
-Ekranlardaki ad ve tutarlar kurgusal demo verisidir; gercek kullanici hesabindan alinmamistir.
+Ekranlardaki adlar ve tutarlar kurgusal demo verisidir.
 
-## Öne Çıkanlar
+- Fişi tarayıp satırları kontrol ederek harcamaya ekleme
+- Ortak giderleri seçili üyelere dağıtma, kısmi ödeme bildirme ve onay takibi
+- Faturaları, düzenli giderleri, taksitleri ve ortak ev notlarını izleme
 
-- Hızlı ortak harcama ve kişisel kalem girişi
-- Üye bazlı borç, alacak ve kısmi ödeme takibi
-- Fatura, kira, düzenli gider ve kalan taksit planları
-- Paylaşımlı alışveriş ve ev notları
-- Fiş tarama ve manuel düzeltme akışı
-- Kalıcı favori ev, profil ve ev fotoğrafı
-- Otel, yemek ve ulasim icin gezi grubu ve secili uyelerle paylasim
-- Açık/koyu tema ve Türkçe/İngilizce dil altyapısı
+## Mimari
 
-## Yerel Çalıştırma
+```mermaid
+flowchart LR
+    Screens["Expo / React Native ekranları"] --> Session["AuthContext ve oturum deposu"]
+    Screens --> Queries["TanStack Query"]
+    Queries --> Client["Axios API istemcisi"]
+    Session --> Client
+    Client --> Backend["Roomora Backend · ASP.NET Core"]
+    Backend --> Database[("SQL Server")]
+    Backend --> OCR["Roomora OCR"]
+```
+
+`App.js` ekran geçişlerini, sorgu önbelleğini, temayı ve oturumu kurar. Ekranlar isteklerini `src/services/api.js` üzerinden gönderir. Bir ortak harcama girildiğinde API gideri ve kişi paylarını saklar. Mobil uygulama, bakiye ekranlarında sunucudan dönen net tutarları gösterir. Fiş fotoğrafı da API üzerinden OCR servisine gider.
+
+[Harcama ve ödeme akışı](docs/ARCHITECTURE.md) · [ASP.NET Core API](https://github.com/taopato/RoomoraBackend) · [OCR servisi](https://github.com/taopato/RoomoraOCR)
+
+## Yerel geliştirme
+
+Node.js 22.13 veya üzeri gerekir. [`.env.example`](.env.example) dosyasını `.env` olarak kopyalayın ve `EXPO_PUBLIC_API_URL` değerini geliştirme API adresine ayarlayın. Native modülleri bir Expo development build ile deneyin.
 
 ```bash
-npm install
+npm ci
 npm start
-```
-
-Yerel Android/iOS testi icin Expo development client kullanin; Expo Go, projedeki native modullerin tumunu calistirmaz. API adresini `.env` veya `app.json` uzerinden yapilandirin. Uretim hesabi yerine test hesabi kullanin.
-
-```bash
 npm test
-npm run web:build
-npm run export:android
-npm run export:ios
 ```
 
-## Yapı
-
-- `App.js`: Navigation ve provider yapısı
-- `src/screens`: Ürün ekranları
-- `src/services/api.js`: Backend istemcisi
-- `src/context/AuthContext.js`: Oturum ve favori ev
-- `src/shared/theme`: Roomora tasarım sistemi
-- `docs/store`: App Store ve Google Play hazırlıkları
-- [`docs/ARCHITECTURE.md`](docs/ARCHITECTURE.md): ekran, API ve hesap akisinin haritasi
-- `scripts/capture-demo-store.mjs`: yalniz yerel ornek veriyle magaza gorseli taslagi uretimi; gercek cihaz ekran goruntusunun yerine gecmez
-
-## Bağlı Projeler
-
-- Roomora Backend: ASP.NET Core API
-- Roomora Web: Web istemcisi
-- Roomora OCR: Fiş okuma servisi
-
-Üretim paketinden önce [yayın kontrol listesini](docs/store/RELEASE_CHECKLIST.md) tamamlayın.
+`npm test` ortak hesaplama ve yardımcı fonksiyon testlerini çalıştırır. Platform çıktıları ve EAS sürüm adımları [Mobil Sürüm Akışı](docs/MOBILE_RELEASE_FLOW.md) ile [yayın kontrol listesinde](docs/store/RELEASE_CHECKLIST.md) yer alır.
