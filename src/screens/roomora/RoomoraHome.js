@@ -24,7 +24,6 @@ import {
 } from '../../utils/expenseHelpers';
 import { buildExpenseFeed, getAddedDate, sortExpensesByTimeline } from '../../utils/expenseTimeline';
 import PushPermissionBanner from '../../components/PushPermissionBanner';
-import { buildMonthlyBillChecklist } from '../../utils/monthlyBillChecklist';
 import { getCategoryIconName } from '../../constants/ExpenseEnums';
 import BrandMark from '../../components/BrandMark';
 
@@ -56,10 +55,6 @@ export default function RoomoraHome({ navigation }) {
   // Son eklenen en üstte: fatura tarihi bugünün 12:00'si olsa bile girildiği an listeye düşer
   const feed = sortExpensesByTimeline(buildExpenseFeed(data.expenses, data.installmentPlans));
   const recent = feed.slice(0, 4);
-  // Son Fatura satırı Son İşlemler'i tekrar ediyordu; yerine bu ayın fatura durumu gösterilir
-  const billChecklist = isTrip ? [] : buildMonthlyBillChecklist(data.expenses, data.scheduled, new Date());
-  const missingBills = billChecklist.filter((item) => item.status === 'missing');
-  const pendingReceiptCount = data.pendingReceipts?.length || 0;
 
   useEffect(() => {
     if (!user?.id || user?.defaultHouseId) return;
@@ -138,17 +133,6 @@ export default function RoomoraHome({ navigation }) {
           <>
             <PushPermissionBanner />
 
-            {pendingReceiptCount > 0 && (
-              <ListRow
-                icon="document-text-outline"
-                title={`${pendingReceiptCount} fiş taslağın bekliyor`}
-                subtitle="Harcamaya çevirmek için dokun"
-                badge="TASLAK"
-                badgeTone="warning"
-                onPress={() => requireHouse('FisGecmisi')}
-              />
-            )}
-
             <BalanceCard
               balance={data.balance}
               payable={data.payable}
@@ -170,27 +154,6 @@ export default function RoomoraHome({ navigation }) {
                 tone="green"
               />
             </View>
-
-            {billChecklist.length > 0 && (
-              <>
-                <SectionHeader
-                  title="Bu Ayın Faturaları"
-                  action="Tümünü Gör"
-                  onAction={() => navigation.navigate('MainTabs', { screen: 'Faturalar' })}
-                />
-                <ListRow
-                  icon={missingBills.length ? 'alert-circle-outline' : 'checkmark-circle-outline'}
-                  title={`${billChecklist.length - missingBills.length}/${billChecklist.length} fatura girildi`}
-                  subtitle={missingBills.length
-                    ? `Eksik: ${missingBills.map((item) => item.label).join(', ')}`
-                    : 'Bu ayın bütün faturaları girildi'}
-                  subtitleLines={2}
-                  badge={missingBills.length ? 'EKSİK' : 'TAMAM'}
-                  badgeTone={missingBills.length ? 'warning' : 'success'}
-                  onPress={() => navigation.navigate('MainTabs', { screen: 'Faturalar' })}
-                />
-              </>
-            )}
 
             <SectionHeader
               title="Son İşlemler"

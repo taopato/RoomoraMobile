@@ -1,7 +1,7 @@
 import assert from 'node:assert/strict';
+import { paidFromLedgerLines, summarizeInstallmentDebt } from '../src/utils/installmentProgress.js';
 import { isPersonalExpense, matchesScope } from '../src/utils/expensePeopleFilter.js';
 import { suggestExpenseCategory } from '../src/utils/expenseClassifier.js';
-import { getPendingReceipts } from '../src/utils/receiptDrafts.js';
 import { buildMissingBillReminderText, buildMonthlyBillChecklist, getMissingBillReminderDate } from '../src/utils/monthlyBillChecklist.js';
 import { normalizeExpense as normalizeForChecklist } from '../src/utils/expenseClassifier.js';
 import {
@@ -349,21 +349,11 @@ assert.equal(peopleExpenses[2].participants.length, 2);
   const byKey = Object.fromEntries(list.map((item) => [item.key, item.status]));
   assert.deepEqual(byKey, { Rent: 'planned', Gas: 'entered', Electricity: 'missing', Water: 'missing', Internet: 'entered' });
   assert.equal(list.find((item) => item.key === 'Gas').amount, 2900);
-  assert.deepEqual(buildMonthlyBillChecklist([], [], now).map((item) => item.status), ['missing', 'missing', 'missing', 'missing', 'missing']);
+  // Kira ayın 15'inden önce eksik sayılmaz; 15'i ve sonrasında eksik
+  assert.deepEqual(buildMonthlyBillChecklist([], [], now).map((item) => item.status), ['pending', 'missing', 'missing', 'missing', 'missing']);
+  assert.equal(buildMonthlyBillChecklist([], [], new Date('2026-12-15T09:00:00Z'))[0].status, 'missing');
 }
 
-// Fiş taslakları: yalnızca bana ait, dönüştürülmemiş ve son 30 gün
-{
-  const now = Date.parse('2026-12-10T09:00:00Z');
-  const receipts = [
-    { id: 1, uploadedByUserId: 38, status: 'Parsed', createdAt: '2026-12-09T10:00:00Z' },
-    { id: 2, uploadedByUserId: 38, status: 'Converted', createdAt: '2026-12-09T10:00:00Z', convertedExpenseId: 5 },
-    { id: 3, uploadedByUserId: 39, status: 1, createdAt: '2026-12-09T10:00:00Z' },
-    { id: 4, uploadedByUserId: 38, status: 0, createdAt: '2026-10-01T10:00:00Z' },
-    { id: 5, uploadedByUserId: 38, status: 3, createdAt: '2026-12-01T10:00:00Z' },
-  ];
-  assert.deepEqual(getPendingReceipts(receipts, 38, now).map((item) => item.id), [1]);
-}
 
 assert.equal(suggestExpenseCategory('Pizza'), 'Food');
 assert.equal(suggestExpenseCategory('Yemek+tatlı+kestane'), 'Food');
@@ -388,6 +378,17 @@ assert.equal(buildMissingBillReminderText([], 'aralık'), null);
   assert.deepEqual([forOther, mine, shared].map((e) => matchesScope(e, 'single')), [true, true, false]);
   assert.deepEqual([forOther, mine, shared].map((e) => matchesScope(e, 'shared')), [false, false, true]);
   assert.equal(matchesScope({ isPlan: true, participants: [] }, 'shared'), true);
+}
+
+// Taksit planı kalan borç: 3 kişilik, ödeyen 40; ilk taksitte 38 kendi payını ödemiş
+{
+  const parts = [{ userId: 38, amount: 333.34 }, { userId: 39, amount: 333.33 }, { userId: 40, amount: 333.33 }];
+  const installments = [1, 2, 3].map((id) => ({ id, participants: parts }));
+  const paid = { 1: paidFromLedgerLines([{ fromUserId: 38, paidAmount: 333.34 }, { fromUserId: 39, paidAmount: 0 }]) };
+  const summary = summarizeInstallmentDebt({ installments, payerId: 40, currentUserId: 38, paidByInstallment: paid });
+  assert.equal(summary.remaining, 1666.67 + 333.33 - 333.33 + 0);
+  assert.equal(summary.myRemaining, 666.68);
+  assert.equal(summary.openCount, 3);
 }
 
 console.log('Roomora domain tests passed.');

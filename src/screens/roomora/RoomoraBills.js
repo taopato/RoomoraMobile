@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
+import { Modal, RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
@@ -16,12 +16,13 @@ import {
   SectionHeader,
   money,
 } from '../../shared/ui/roomora/CanonicalUI';
-import { BILL_KEYS } from '../../utils/expenseClassifier';
+import { BILL_KEYS, CATEGORY_KEY_TO_ID } from '../../utils/expenseClassifier';
 import { getCategoryIconName } from '../../constants/ExpenseEnums';
 import { getExpenseDisplayTitle, getItemDate, shortName } from '../../utils/expenseHelpers';
 import { getAddedDate, sortExpensesByTimeline } from '../../utils/expenseTimeline';
 import ScheduledChargeCard from '../../components/ScheduledChargeCard';
 import { buildMonthlyBillChecklist } from '../../utils/monthlyBillChecklist';
+import { paidFromLedgerLines, summarizeInstallmentDebt } from '../../utils/installmentProgress';
 import { expensesApi, ledgerApi, scheduledChargesApi } from '../../services/api';
 import eventBus from '../../shared/events/bus';
 
@@ -46,8 +47,11 @@ export default function RoomoraBills({ navigation }) {
   const [expandedPlanId, setExpandedPlanId] = useState(null);
   const [busyCycleId, setBusyCycleId] = useState(null);
   const [installmentStatus, setInstallmentStatus] = useState({});
+  const [installmentPaid, setInstallmentPaid] = useState({});
   const [busyInstallmentId, setBusyInstallmentId] = useState(null);
   const [showAllBills, setShowAllBills] = useState(false);
+  const [linkTarget, setLinkTarget] = useState(null);
+  const [linkingId, setLinkingId] = useState(null);
   const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
 
   const now = new Date();
@@ -76,7 +80,19 @@ export default function RoomoraBills({ navigation }) {
     () => buildMonthlyBillChecklist(data.expenses, data.scheduled, new Date()),
     [data.expenses, data.scheduled]
   );
-  const enteredCount = checklist.filter((item) => item.status !== 'missing').length;
+  const enteredCount = checklist.filter((item) => item.status === 'entered' || item.status === 'planned').length;
+  const hasMissing = checklist.some((item) => item.status === 'missing');
+  // Bu ay girilmiş, henüz o fatura türünde olmayan kayıtlar: "Diğer" olarak girilmiş bir su faturası seçilebilsin
+  const linkCandidates = useMemo(() => {
+    if (!linkTarget) return [];
+    const current = new Date();
+    return sortExpensesByTimeline(data.expenses.filter((item) => {
+      if (item.isPlan || item.key === linkTarget.key) return false;
+      if ((item?._raw?.parentExpenseId ?? item?._raw?.ParentExpenseId) != null) return false;
+      const date = getItemDate(item);
+      return date.getFullYear() === current.getFullYear() && date.getMonth() === current.getMonth();
+    })).slice(0, 30);
+  }, [data.expenses, linkTarget]);
   const monthName = now.toLocaleDateString(getLocale(), { month: 'long' });
 
   const openCreate = (initialType) => {
@@ -92,11 +108,46 @@ export default function RoomoraBills({ navigation }) {
   };
 
   const onChecklistPress = (item) => {
-    if (item.status === 'missing') {
-      openCreate(item.key);
+    if (item.status === 'entered' || item.status === 'planned') {
+      setFilter(item.key);
       return;
     }
-    setFilter(item.key);
+    Alert.alert(
+      `${item.label} faturası`,
+      item.status === 'pending'
+        ? `Bu fatura ayın ${item.dueDay}. gününe kadar bekleniyor. Şimdi girebilir ya da daha önce eklenmiş bir kaydı seçebilirsin.`
+        : 'Yeni fatura girebilir ya da bu ay eklenmiş ama farklı kategoride görünen bir kaydı seçebilirsin.',
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'Eklenmiş kaydı seç', onPress: () => setLinkTarget(item) },
+        { text: 'Yeni fatura gir', onPress: () => openCreate(item.key) },
+      ]
+    );
+  };
+
+  const linkExpense = (expense) => {
+    if (!linkTarget || linkingId) return;
+    const target = linkTarget;
+    Alert.alert(
+      `${target.label} olarak işaretle`,
+      `"${getExpenseDisplayTitle(expense)}" (${money(expense.amount)}) ${target.label} faturası olarak işaretlenecek. Tutar ve paylar değişmez.`,
+      [
+        { text: 'Vazgeç', style: 'cancel' },
+        { text: 'İşaretle', onPress: async () => {
+          setLinkingId(expense.id);
+          try {
+            await expensesApi.setCategory(expense.id, CATEGORY_KEY_TO_ID[target.key]);
+            setLinkTarget(null);
+            eventBus.emit('expenses:updated', { houseId: data.houseId });
+            await data.refresh();
+          } catch (error) {
+            Alert.alert('İşaretlenemedi', error?.response?.data?.message || 'Lütfen tekrar deneyin.');
+          } finally {
+            setLinkingId(null);
+          }
+        } },
+      ]
+    );
   };
 
   const toggleShare = async (plan, share, isPaid) => {
@@ -134,6 +185,15 @@ export default function RoomoraBills({ navigation }) {
     }
     setExpandedPlanId(planId);
     const results = await Promise.allSettled(installments.map((item) => ledgerApi.byExpense(item.id)));
+    setInstallmentPaid((current) => {
+      const next = { ...current };
+      results.forEach((result, index) => {
+        if (result.status !== 'fulfilled') return;
+        const response = result.value?.data?.data ?? result.value?.data;
+        next[installments[index].id] = paidFromLedgerLines(Array.isArray(response) ? response : []);
+      });
+      return next;
+    });
     setInstallmentStatus((current) => {
       const next = { ...current };
       results.forEach((result, index) => {
@@ -224,36 +284,38 @@ export default function RoomoraBills({ navigation }) {
           <View style={styles.checklist}>
             <View style={styles.checklistHeader}>
               <Text style={styles.checklistTitle}>{`${monthName} faturaları`}</Text>
-              <Text style={[styles.checklistCount, enteredCount < checklist.length && styles.checklistCountMissing]}>
+              <Text style={[styles.checklistCount, enteredCount < checklist.length && (hasMissing ? styles.checklistCountMissing : styles.checklistCountPending)]}>
                 {`${enteredCount}/${checklist.length} girildi`}
               </Text>
             </View>
             <View style={styles.checklistRow}>
               {checklist.map((item) => {
-                const ok = item.status !== 'missing';
+                const ok = item.status === 'entered' || item.status === 'planned';
+                const pending = item.status === 'pending';
+                const tone = ok ? theme.colors.success : pending ? theme.colors.warning : theme.colors.error;
                 return (
                   <TouchableOpacity
                     key={item.key}
-                    style={[styles.checkItem, ok ? styles.checkItemOk : styles.checkItemMissing]}
+                    style={[styles.checkItem, ok ? styles.checkItemOk : pending ? styles.checkItemPending : styles.checkItemMissing]}
                     onPress={() => onChecklistPress(item)}
                     activeOpacity={0.8}
-                    accessibilityLabel={`${item.label} ${ok ? (item.status === 'planned' ? 'planlı' : 'girildi') : 'girilmedi, eklemek için dokun'}`}
+                    accessibilityLabel={`${item.label} ${ok ? (item.status === 'planned' ? 'planlı' : 'girildi') : pending ? `ayın ${item.dueDay}. günü bekleniyor` : 'girilmedi, eklemek için dokun'}`}
                   >
-                    <Ionicons name={item.icon} size={18} color={ok ? theme.colors.success[700] : theme.colors.error[700]} />
+                    <Ionicons name={item.icon} size={18} color={tone[700]} />
                     <Text style={styles.checkLabel} numberOfLines={1}>{item.label}</Text>
                     <Ionicons
-                      name={ok ? 'checkmark-circle' : 'close-circle'}
+                      name={ok ? 'checkmark-circle' : pending ? 'ellipse-outline' : 'close-circle'}
                       size={16}
-                      color={ok ? theme.colors.success[600] : theme.colors.error[600]}
+                      color={tone[600]}
                     />
                   </TouchableOpacity>
                 );
               })}
             </View>
             {enteredCount < checklist.length && (
-              <Text style={styles.checklistHint}>Eksik faturaya dokunarak hemen ekleyebilirsin.</Text>
+              <Text style={styles.checklistHint}>Eksik faturaya dokunarak ekleyebilir ya da eklenmiş bir kaydı seçebilirsin.</Text>
             )}
-            {checklist.find((item) => item.key === 'Rent')?.status === 'missing' && (
+            {['missing', 'pending'].includes(checklist.find((item) => item.key === 'Rent')?.status) && (
               <TouchableOpacity
                 style={styles.rentTip}
                 onPress={() => navigation.navigate('DuzenliGiderEkle', { houseId: data.houseId, houseName: data.houseName, defaultMode: 'recurring' })}
@@ -329,6 +391,27 @@ export default function RoomoraBills({ navigation }) {
                     amount={plan.amount}
                     onPress={() => togglePlan(plan.id, installments)}
                   />
+                  {expanded && (() => {
+                    const summary = summarizeInstallmentDebt({
+                      installments,
+                      payerId: plan.payerId ?? plan?._raw?.odeyenUserId,
+                      currentUserId: user?.id,
+                      paidByInstallment: installmentPaid,
+                    });
+                    const iAmPayer = Number(plan.payerId ?? plan?._raw?.odeyenUserId) === Number(user?.id);
+                    return (
+                      <View style={styles.planSummary}>
+                        <View style={styles.flex1}>
+                          <Text style={styles.planSummaryLabel}>Kalan borç</Text>
+                          <Text style={styles.planSummaryValue}>{money(summary.remaining)}</Text>
+                        </View>
+                        <View style={styles.flex1}>
+                          <Text style={styles.planSummaryLabel}>{iAmPayer ? 'Açık taksit' : 'Senin kalan payın'}</Text>
+                          <Text style={styles.planSummaryValue}>{iAmPayer ? `${summary.openCount}/${summary.count}` : money(summary.myRemaining)}</Text>
+                        </View>
+                      </View>
+                    );
+                  })()}
                   {expanded && installments.map((item) => {
                     const due = item?._raw?.dueDate ?? item?._raw?.DueDate;
                     const date = due ? new Date(due) : getItemDate(item);
@@ -415,6 +498,34 @@ export default function RoomoraBills({ navigation }) {
           />
         ))}
       </ScrollView>
+
+      <Modal visible={!!linkTarget} animationType="slide" transparent onRequestClose={() => setLinkTarget(null)}>
+        <View style={styles.linkBackdrop}>
+          <View style={[styles.linkSheet, { paddingBottom: Math.max(insets.bottom, 16) }]}>
+            <View style={styles.linkHeader}>
+              <Text style={styles.linkTitle}>{linkTarget ? `${linkTarget.label} faturasını seç` : ''}</Text>
+              <TouchableOpacity onPress={() => setLinkTarget(null)} accessibilityLabel="Kapat">
+                <Ionicons name="close" size={24} color={theme.colors.text.primary} />
+              </TouchableOpacity>
+            </View>
+            <Text style={styles.linkSubtitle}>Bu ay eklenen kayıtlar. Seçtiğin kaydın tutarı ve paylaşımı değişmez.</Text>
+            <ScrollView contentContainerStyle={styles.linkList}>
+              {linkCandidates.length === 0 ? (
+                <EmptyState icon="search-outline" title="Uygun kayıt yok" description="Bu ay eklenmiş başka bir kayıt bulunamadı." />
+              ) : linkCandidates.map((item) => (
+                <ListRow
+                  key={String(item.id)}
+                  icon={getCategoryIconName(item.key)}
+                  title={getExpenseDisplayTitle(item)}
+                  subtitle={`${shortName(item?._raw?.odeyenKullaniciAdi) || 'Bir ev üyesi'} · ${getItemDate(item).toLocaleDateString(getLocale())}`}
+                  amount={item.amount}
+                  onPress={() => linkExpense(item)}
+                />
+              ))}
+            </ScrollView>
+          </View>
+        </View>
+      </Modal>
     </View>
   );
 }
@@ -483,6 +594,18 @@ const makeStyles = (theme, insets) => StyleSheet.create({
     paddingHorizontal: 2,
   },
   checkItemOk: { borderColor: theme.colors.success[200], backgroundColor: theme.colors.success[50] },
+  planSummary: { flexDirection: 'row', gap: 12, marginLeft: 14, marginBottom: 8, padding: 12, borderRadius: 8, borderWidth: 1, borderColor: theme.colors.primary[100], backgroundColor: theme.colors.primary[50] },
+  planSummaryLabel: { color: theme.colors.text.secondary, fontFamily: theme.typography.medium, fontSize: 12 },
+  planSummaryValue: { color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 17, marginTop: 3 },
+  flex1: { flex: 1 },
+  checkItemPending: { borderColor: theme.colors.warning[200], backgroundColor: theme.colors.warning[50] },
+  checklistCountPending: { color: theme.colors.warning[700] },
+  linkBackdrop: { flex: 1, justifyContent: 'flex-end', backgroundColor: '#0008' },
+  linkSheet: { maxHeight: '80%', borderTopLeftRadius: 16, borderTopRightRadius: 16, backgroundColor: theme.colors.background, paddingHorizontal: 18, paddingTop: 16 },
+  linkHeader: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
+  linkTitle: { color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 18 },
+  linkSubtitle: { color: theme.colors.text.secondary, fontFamily: theme.typography.regular, fontSize: 13, marginTop: 6, marginBottom: 10 },
+  linkList: { paddingBottom: 12 },
   checkItemMissing: { borderColor: theme.colors.error[200], backgroundColor: theme.colors.error[50] },
   checkLabel: { color: theme.colors.text.primary, fontFamily: theme.typography.semibold, fontSize: 11 },
   rentTip: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.colors.neutral[100] },

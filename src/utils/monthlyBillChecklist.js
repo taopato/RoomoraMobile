@@ -27,11 +27,22 @@ const isSameMonth = (date, now) =>
   date.getFullYear() === now.getFullYear() &&
   date.getMonth() === now.getMonth();
 
+// Vadesi belli olan faturalar: o gün gelene kadar girilmemiş olması eksik sayılmaz (turuncu, "bekliyor").
+// Ev bir kira planı kurmuşsa planın günü, yoksa ayın 15'i kullanılır.
+export const DEFAULT_BILL_DUE_DAYS = { Rent: 15 };
+
+const scheduledDueDay = (scheduled, key) => {
+  const plan = (scheduled || []).find((item) => scheduledKey(item) === key && item?.isActive !== false && item?.IsActive !== false);
+  const day = Number(plan?.dueDay ?? plan?.DueDay);
+  return Number.isInteger(day) && day >= 1 && day <= 31 ? day : null;
+};
+
 /**
  * Bu ay hangi temel faturaların girildiğini döndürür.
- * status: 'entered' (bu ay tarihli kayıt var), 'planned' (aktif planlı ödeme var), 'missing'.
+ * status: 'entered' (bu ay tarihli kayıt var), 'planned' (aktif planlı ödeme var),
+ * 'pending' (henüz vadesi gelmedi), 'missing'.
  */
-export const buildMonthlyBillChecklist = (expenses = [], scheduled = [], now = new Date()) => {
+export const buildMonthlyBillChecklist = (expenses = [], scheduled = [], now = new Date(), dueDays = DEFAULT_BILL_DUE_DAYS) => {
   const entered = new Map();
   for (const item of expenses) {
     if (!item?.key || item?.isPlan) continue;
@@ -51,7 +62,9 @@ export const buildMonthlyBillChecklist = (expenses = [], scheduled = [], now = n
     const hit = entered.get(bill.key);
     if (hit) return { ...bill, status: 'entered', count: hit.count, amount: hit.amount };
     if (planned.has(bill.key)) return { ...bill, status: 'planned', count: 0, amount: 0 };
-    return { ...bill, status: 'missing', count: 0, amount: 0 };
+    const dueDay = scheduledDueDay(scheduled, bill.key) ?? dueDays?.[bill.key] ?? null;
+    if (dueDay && now.getDate() < dueDay) return { ...bill, status: 'pending', dueDay, count: 0, amount: 0 };
+    return { ...bill, status: 'missing', dueDay, count: 0, amount: 0 };
   });
 };
 
