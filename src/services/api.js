@@ -394,6 +394,8 @@ export const expensesApi = {
   },
   getByHouse: (houseId, params) => api.get(`/Expenses/GetExpenses/${houseId}`, { params }),
   getById: (expenseId) => api.get(`/Expenses/GetExpense/${expenseId}`),
+  // Yalnızca kategoriyi değiştirir (tutar/paylar aynı kalır)
+  setCategory: (expenseId, category) => api.patch(`/Expenses/${expenseId}/Category`, { category }),
   
   // Harcama güncelleme/silme - dokümantasyona göre
   update: (expenseId, dto) => api.put(`/Expenses/UpdateExpense/${expenseId}`, dto),
