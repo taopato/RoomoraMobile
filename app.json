@@ -43,6 +43,7 @@
     },
     "android": {
       "package": "com.taopato.roomora",
+      "googleServicesFile": "./google-services.json",
       "versionCode": 1,
       "adaptiveIcon": {
         "foregroundImage": "./src/assets/adaptive-icon.png",

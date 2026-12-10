@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "216446206111",
+    "project_id": "roomora-2cc95",
+    "storage_bucket": "roomora-2cc95.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:216446206111:android:8b85d810c43938f79022aa",
+        "android_client_info": {
+          "package_name": "com.taopato.roomora"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAouRuHPMSnyaNM-HEJXCUIW5is08poJI0"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
