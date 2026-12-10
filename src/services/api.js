@@ -327,6 +327,12 @@ export const pushDevicesApi = {
   test: () => api.post('/PushDevices/test', null, { timeout: 30000 }),
 };
 
+// ---------------- IN-APP NOTIFICATIONS ----------------
+export const notificationsApi = {
+  mine: (houseId, take = 50) => api.get('/Notifications/mine', { params: { houseId: houseId || undefined, take } }),
+  markAllRead: () => api.post('/Notifications/mine/read-all'),
+};
+
 // ---------------- LEDGER ----------------
 export const ledgerApi = {
   byExpense: (expenseId) => api.get(`/LedgerLines/ByExpense/${expenseId}`),

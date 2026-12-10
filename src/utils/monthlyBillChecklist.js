@@ -54,3 +54,30 @@ export const buildMonthlyBillChecklist = (expenses = [], scheduled = [], now = n
     return { ...bill, status: 'missing', count: 0, amount: 0 };
   });
 };
+
+// Eksik fatura hatırlatması: ayın 20'sine kadar bekler, sonrasında ay bitene kadar her akşam bir kez.
+// Uygulama her açıldığında yeniden hesaplanır; fatura girilince hatırlatma iptal olur.
+export const MISSING_BILL_REMINDER_DAY = 20;
+export const MISSING_BILL_REMINDER_HOUR = 19;
+
+export const getMissingBillReminderDate = (now = new Date()) => {
+  const target = new Date(now.getFullYear(), now.getMonth(), MISSING_BILL_REMINDER_DAY, MISSING_BILL_REMINDER_HOUR, 0, 0, 0);
+  if (target > now) return target;
+  const tomorrow = new Date(now.getFullYear(), now.getMonth(), now.getDate() + 1, MISSING_BILL_REMINDER_HOUR, 0, 0, 0);
+  const today = new Date(now.getFullYear(), now.getMonth(), now.getDate(), MISSING_BILL_REMINDER_HOUR, 0, 0, 0);
+  const next = today > now ? today : tomorrow;
+  return next.getMonth() === now.getMonth() ? next : null;
+};
+
+const joinTurkish = (labels) => labels.length <= 1
+  ? (labels[0] || '')
+  : `${labels.slice(0, -1).join(', ')} ve ${labels[labels.length - 1]}`;
+
+export const buildMissingBillReminderText = (missingLabels, monthName) => {
+  if (!missingLabels?.length) return null;
+  const month = monthName ? monthName.charAt(0).toLocaleUpperCase('tr-TR') + monthName.slice(1) : '';
+  return {
+    title: 'Eksik fatura var',
+    body: `${month ? `${month}: ` : ''}${joinTurkish(missingLabels)} henüz girilmedi.`,
+  };
+};

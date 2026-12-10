@@ -171,6 +171,7 @@ export async function clearLocalReminders() {
   await AsyncStorage.removeItem(LAST_REGISTER_KEY).catch(() => {});
   await syncInactivityReminder(false).catch(() => {});
   await syncBillReminders([], false).catch(() => {});
+  await syncMissingBillReminder().catch(() => {});
 }
 
 export function syncInactivityReminder(enabled) {
@@ -263,4 +264,31 @@ async function syncBillRemindersNow(plans, enabled) {
     identifiers.push(id);
   }
   await AsyncStorage.setItem(BILL_REMINDERS_KEY, JSON.stringify(identifiers));
+}
+
+const MISSING_BILL_REMINDER_KEY = 'roomora:missing-bill-reminder-id';
+let missingBillReminderSync = Promise.resolve();
+
+// Bu ay girilmemiş temel faturalar için tek bir yerel hatırlatma (fatura bildirim tercihine bağlı)
+export function syncMissingBillReminder({ title, body, date, houseId } = {}) {
+  missingBillReminderSync = missingBillReminderSync.catch(() => {}).then(async () => {
+    if (Platform.OS === 'web') return;
+    const previousId = await AsyncStorage.getItem(MISSING_BILL_REMINDER_KEY);
+    if (previousId) {
+      await Notifications.cancelScheduledNotificationAsync(previousId).catch(() => {});
+      await AsyncStorage.removeItem(MISSING_BILL_REMINDER_KEY);
+    }
+    if (!title || !body || !(date instanceof Date) || date <= new Date()) return;
+    let preferences = {};
+    try { preferences = JSON.parse(await AsyncStorage.getItem(PREFERENCES_KEY)) || {}; } catch { preferences = {}; }
+    if (preferences.bill === false) return;
+    const permission = await Notifications.getPermissionsAsync();
+    if (permission.status !== 'granted') return;
+    const id = await Notifications.scheduleNotificationAsync({
+      content: { title: translate(title), body: translate(body), data: { route: 'Faturalar', houseId } },
+      trigger: { type: Notifications.SchedulableTriggerInputTypes.DATE, date },
+    });
+    await AsyncStorage.setItem(MISSING_BILL_REMINDER_KEY, id);
+  });
+  return missingBillReminderSync;
 }

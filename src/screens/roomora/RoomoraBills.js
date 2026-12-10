@@ -253,6 +253,17 @@ export default function RoomoraBills({ navigation }) {
             {enteredCount < checklist.length && (
               <Text style={styles.checklistHint}>Eksik faturaya dokunarak hemen ekleyebilirsin.</Text>
             )}
+            {checklist.find((item) => item.key === 'Rent')?.status === 'missing' && (
+              <TouchableOpacity
+                style={styles.rentTip}
+                onPress={() => navigation.navigate('DuzenliGiderEkle', { houseId: data.houseId, houseName: data.houseName, defaultMode: 'recurring' })}
+                accessibilityLabel="Kirayı düzenli gider olarak kur"
+              >
+                <Ionicons name="repeat-outline" size={16} color={theme.colors.primary[700]} />
+                <Text style={styles.rentTipText}>Kirayı her ay elle girmemek için düzenli gider olarak kur</Text>
+                <Ionicons name="chevron-forward" size={16} color={theme.colors.primary[700]} />
+              </TouchableOpacity>
+            )}
           </View>
         )}
 
@@ -474,6 +485,8 @@ const makeStyles = (theme, insets) => StyleSheet.create({
   checkItemOk: { borderColor: theme.colors.success[200], backgroundColor: theme.colors.success[50] },
   checkItemMissing: { borderColor: theme.colors.error[200], backgroundColor: theme.colors.error[50] },
   checkLabel: { color: theme.colors.text.primary, fontFamily: theme.typography.semibold, fontSize: 11 },
+  rentTip: { flexDirection: 'row', alignItems: 'center', gap: 6, marginTop: 10, paddingTop: 10, borderTopWidth: 1, borderTopColor: theme.colors.neutral[100] },
+  rentTipText: { flex: 1, color: theme.colors.primary[700], fontFamily: theme.typography.semibold, fontSize: 12 },
   checklistHint: { color: theme.colors.text.secondary, fontFamily: theme.typography.regular, fontSize: 12, marginTop: 8 },
   installmentRow: { marginLeft: 14, marginBottom: 8, borderLeftWidth: 2, borderLeftColor: theme.colors.primary[100], paddingLeft: 8 },
   installmentActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 16, marginTop: -4, paddingBottom: 8 },

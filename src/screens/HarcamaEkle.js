@@ -260,6 +260,18 @@ export default function AddExpenseScreen({ navigation, route }) {
     }
   };
 
+  const myId = String(user?.id ?? '');
+  const onlyMe = participantIds.length === 1 && participantIds[0] === myId;
+  // Kişisel harcama: yalnızca ben katılırım ve ben öderim; kimseye borç yazılmaz
+  const selectOnlyMe = () => {
+    if (!myId) return;
+    setParticipantIds([myId]);
+    setPayerId(myId);
+    setShareUnits([]);
+    setPersonal({});
+    setShowPersonal(false);
+  };
+
   const selectAllParticipants = () => {
     const ids = members.map((member) => String(member.id));
     setParticipantIds(ids);
@@ -570,7 +582,7 @@ export default function AddExpenseScreen({ navigation, route }) {
             <View style={styles.selectionIcon}><Ionicons name="people-outline" size={19} color={theme.colors.primary[700]} /></View>
             <View style={styles.selectionBody}>
               <Text style={styles.selectionLabel}>Kimin için?</Text>
-              <Text style={styles.selectionValue}>{hasCustomShareUnits(shareUnits) ? 'Özel paylaşım' : allSelected ? 'Ortak' : `${participantIds.length} kişi · Eşit`}</Text>
+              <Text style={styles.selectionValue}>{hasCustomShareUnits(shareUnits) ? 'Özel paylaşım' : allSelected ? 'Ortak' : onlyMe ? 'Sadece ben · Kişisel' : `${participantIds.length} kişi · Eşit`}</Text>
             </View>
             <Ionicons name={expandedSelection === 'participants' ? 'chevron-up' : 'chevron-down'} size={19} color={theme.colors.text.secondary} />
           </TouchableOpacity>
@@ -581,6 +593,14 @@ export default function AddExpenseScreen({ navigation, route }) {
               activeOpacity={0.8}
             >
               <Text style={[styles.chipText, allSelected && styles.chipTextActive]}>Ortak</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.chip, onlyMe && styles.chipActive]}
+              onPress={selectOnlyMe}
+              activeOpacity={0.8}
+              accessibilityLabel="Sadece benim için, kişisel harcama"
+            >
+              <Text style={[styles.chipText, onlyMe && styles.chipTextActive]}>Sadece ben</Text>
             </TouchableOpacity>
             {members.map((member) => {
               const active = participantIds.includes(String(member.id));

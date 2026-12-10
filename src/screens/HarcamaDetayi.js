@@ -217,11 +217,26 @@ export default function HarcamaDetayi({ navigation, route }) {
     }
   };
 
+  const openEdit = () => navigation.navigate(
+    linkedReceiptId ? 'FisDetayi' : 'HarcamaDuzenle',
+    linkedReceiptId
+      ? { receiptId: linkedReceiptId, houseId, editConverted: true }
+      : {
+        expenseId,
+        houseId,
+        houseName: route?.params?.houseName,
+        initialExpense: expense,
+        startEditing: true,
+      }
+  );
+
+  // Yanlış tutar için silip yeniden girmek yerine düzenleme önerilir (bildirim ve geçmiş korunur)
   const remove = () => Alert.alert(
     'Harcamayı sil',
-    'Bu işlem geri alınamaz.',
+    'Tutar veya kişiler yanlışsa silmek yerine düzenleyebilirsin. Silme işlemi geri alınamaz.',
     [
       { text: 'Vazgeç', style: 'cancel' },
+      ...(!editing ? [{ text: 'Düzenle', onPress: openEdit }] : []),
       {
         text: 'Sil',
         style: 'destructive',
@@ -386,20 +401,9 @@ export default function HarcamaDetayi({ navigation, route }) {
 
             <TouchableOpacity
               style={styles.editButton}
-              onPress={() => navigation.navigate(
-                linkedReceiptId ? 'FisDetayi' : 'HarcamaDuzenle',
-                linkedReceiptId
-                  ? { receiptId: linkedReceiptId, houseId, editConverted: true }
-                  : {
-                    expenseId,
-                    houseId,
-                    houseName: route?.params?.houseName,
-                    initialExpense: expense,
-                    startEditing: true,
-                  }
-              )}
+              onPress={openEdit}
             >
-              <Ionicons name="pencil-outline" size={19} color={theme.colors.primary[700]} />
+              <Ionicons name="pencil-outline" size={19} color={theme.colors.text.onPrimary} />
               <Text style={styles.editText}>Düzenle</Text>
             </TouchableOpacity>
           </>
@@ -563,8 +567,8 @@ const makeStyles = (theme, insets) => StyleSheet.create({
   receiptOpenButton: { minHeight: 46, flexDirection: 'row', alignItems: 'center', gap: 8, borderTopWidth: 1, borderTopColor: theme.colors.neutral[100], marginTop: 2 },
   receiptOpenButtonText: { flex: 1, color: theme.colors.primary[700], fontFamily: theme.typography.bold, fontSize: 13 },
   muted: { color: theme.colors.text.secondary, fontFamily: theme.typography.regular, fontSize: 13, paddingVertical: 8 },
-  editButton: { minHeight: 52, borderRadius: 8, borderWidth: 1, borderColor: theme.colors.primary[300], flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: theme.colors.surface },
-  editText: { color: theme.colors.primary[700], fontFamily: theme.typography.bold, fontSize: 15 },
+  editButton: { minHeight: 52, borderRadius: 8, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: theme.colors.primary[700] },
+  editText: { color: theme.colors.text.onPrimary, fontFamily: theme.typography.bold, fontSize: 15 },
   editContent: { gap: 12, paddingTop: 8 },
   editForm: { gap: 12 },
   field: { marginBottom: 15 },

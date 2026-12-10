@@ -5,7 +5,8 @@ import { normalizeExpense } from '../utils/expenseClassifier';
 import { deduplicateMonthlyPlans, getInstallmentPlans, getItemDate, sortByDateDesc } from '../utils/expenseHelpers';
 import { attachReceiptDates } from '../utils/expenseTimeline';
 import { getPendingReceipts } from '../utils/receiptDrafts';
-import { syncBillReminders } from '../services/pushNotifications';
+import { buildMissingBillReminderText, buildMonthlyBillChecklist, getMissingBillReminderDate } from '../utils/monthlyBillChecklist';
+import { syncBillReminders, syncMissingBillReminder } from '../services/pushNotifications';
 
 const arrayFrom = (response) => {
   const body = response?.data?.data ?? response?.data?.items ?? response?.data;
@@ -93,6 +94,12 @@ export default function useRoomoraDashboard(user) {
 
     const scheduled = arrayFrom(scheduledResponse);
     if (!isTrip) syncBillReminders(scheduled, true).catch(() => {});
+    if (!isTrip && !errors.expenses) {
+      const now = new Date();
+      const missing = buildMonthlyBillChecklist(expenses, scheduled, now).filter((item) => item.status === 'missing');
+      const text = buildMissingBillReminderText(missing.map((item) => item.label), now.toLocaleDateString('tr-TR', { month: 'long' }));
+      syncMissingBillReminder({ ...(text || {}), date: getMissingBillReminderDate(now), houseId }).catch(() => {});
+    }
 
     setState({
       loading: false,

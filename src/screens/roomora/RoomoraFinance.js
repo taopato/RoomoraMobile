@@ -1,5 +1,5 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
-import { FlatList, RefreshControl, StyleSheet, View } from 'react-native';
+import { FlatList, RefreshControl, Share, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../../context/AuthContext';
@@ -21,6 +21,7 @@ import {
 } from '../../shared/ui/roomora/CanonicalUI';
 import MoneyInput from '../../shared/ui/roomora/MoneyInput';
 import KeyboardAwareScreen from '../../shared/ui/KeyboardAwareScreen';
+import { formatTurkishIbanDigits, isValidTurkishIban, toCanonicalTurkishIban } from '../../shared/validation/profileValidation';
 
 import { Alert, Text, TextInput } from '../../shared/i18n';
 import { getLocale } from '../../shared/i18n/runtime';
@@ -81,6 +82,7 @@ function useDebtSummary(houseId) {
         {
           name: member.fullName ?? member.name ?? member.user?.fullName ?? 'Ev arkadaşı',
           photo: resolveMediaUrl(member.profileImageUrl ?? member.user?.profileImageUrl),
+          iban: member.iban ?? member.user?.iban ?? null,
         },
       ]));
       const me = numberOf(user.id);
@@ -92,7 +94,7 @@ function useDebtSummary(houseId) {
         const to = numberOf(pair.toUserId);
         const amount = Math.abs(numberOf(pair.netAmount));
         if (!amount) return;
-        if (from === me) debts.push({ id: to, name: pair.toUserName ?? people.get(to)?.name, photo: people.get(to)?.photo, amount });
+        if (from === me) debts.push({ id: to, name: pair.toUserName ?? people.get(to)?.name, photo: people.get(to)?.photo, iban: people.get(to)?.iban, amount });
         if (to === me) receivables.push({ id: from, name: pair.fromUserName ?? people.get(from)?.name, photo: people.get(from)?.photo, amount });
       });
       if (!pairs.length) {
@@ -146,6 +148,35 @@ function SummaryHero({ title, value, subtitle, tone = 'primary' }) {
   );
 }
 
+// Alıcının IBAN'ı: uzun basınca kopyalanır, "Paylaş" ile panoya ya da bankacılık uygulamasına gönderilir
+function IbanCard({ name, iban }) {
+  const { theme } = useTheme();
+  const styles = useMemo(() => createStyles(theme), [theme]);
+  const canonical = toCanonicalTurkishIban(iban);
+  if (!canonical) {
+    return (
+      <View style={styles.ibanCard}>
+        <Ionicons name="information-circle-outline" size={20} color={theme.colors.text.secondary} />
+        <Text style={[styles.ibanHint, styles.flex]}>{`${name || 'Ev arkadaşın'} henüz IBAN eklememiş.`}</Text>
+      </View>
+    );
+  }
+  const shareIban = () => Share.share({ message: canonical }).catch(() => {});
+  return (
+    <View style={styles.ibanCard}>
+      <View style={styles.flex}>
+        <Text style={styles.ibanLabel}>{`${name || 'Alıcı'} · IBAN`}</Text>
+        <Text selectable style={styles.ibanValue}>{`TR${formatTurkishIbanDigits(canonical)}`}</Text>
+        {!isValidTurkishIban(canonical) && <Text style={styles.ibanHint}>IBAN doğrulanamadı; göndermeden önce kontrol et.</Text>}
+      </View>
+      <TouchableOpacity style={styles.ibanButton} onPress={shareIban} accessibilityLabel="IBAN'ı kopyala veya paylaş">
+        <Ionicons name="copy-outline" size={18} color={theme.colors.primary[700]} />
+        <Text style={styles.ibanButtonText}>Kopyala</Text>
+      </TouchableOpacity>
+    </View>
+  );
+}
+
 export function DebtSummaryScreen({ route, navigation }) {
   const houseId = useHouseId(route);
   const { user } = useAuth();
@@ -192,7 +223,7 @@ export function DebtSummaryScreen({ route, navigation }) {
           key={`${item.kind}-${item.id}`}
           icon="person-outline"
           title={item.name || 'Ev arkadaşı'}
-          subtitle={item.kind === 'debt' ? 'Borçlusun' : 'Sana borçlu'}
+          subtitle={item.kind === 'debt' ? "Borçlusun · öde veya IBAN'ı gör" : 'Sana borçlu'}
           amount={item.amount}
           amountTone={item.kind === 'debt' ? 'negative' : 'positive'}
           onPress={() => navigation.navigate('KisiDetayi', { houseId, userAId: user?.id, userBId: item.id, userName: item.name, userPhoto: item.photo })}
@@ -350,15 +381,19 @@ export function PersonDetailScreen({ route, navigation }) {
   const otherId = numberOf(route?.params?.userBId ?? route?.params?.otherUserId ?? route?.params?.userId);
   const [summary, setSummary] = useState(null);
   const [payments, setPayments] = useState([]);
+  const [otherIban, setOtherIban] = useState(null);
   const [loading, setLoading] = useState(true);
   const load = useCallback(async () => {
     if (!houseId || !otherId || !user?.id) return setLoading(false);
     setLoading(true);
     try {
-      const [summaryResponse, paymentResponse] = await Promise.all([
+      const [summaryResponse, paymentResponse, memberResponse] = await Promise.all([
         houseApi.getUserDebtBetween(houseId, numberOf(user.id), otherId),
         paymentsApi.getByHouse(houseId),
+        houseApi.getMembers(houseId).catch(() => null),
       ]);
+      const other = arrayOf(unwrap(memberResponse)).find((m) => numberOf(m.userId ?? m.user?.id ?? m.id) === otherId);
+      setOtherIban(other?.iban ?? other?.user?.iban ?? null);
       setSummary(unwrap(summaryResponse));
       setPayments(arrayOf(unwrap(paymentResponse)?.items ?? unwrap(paymentResponse)?.payments ?? unwrap(paymentResponse))
         .map(normalizePayment)
@@ -383,7 +418,8 @@ export function PersonDetailScreen({ route, navigation }) {
       <PageHeader title="Kişi Detayı" onBack={() => navigation.goBack()} />
       <View style={styles.profileHero}><Avatar name={name} uri={photo} size={64} /><Text style={styles.profileName}>{name}</Text></View>
       <SummaryHero title={iOwe ? 'Bu kişiye borcun' : 'Bu kişiden alacağın'} value={amount} subtitle={amount ? 'Açık bakiye' : 'Hesaplar dengede'} />
-      {amount > 0 && iOwe && <PrimaryButton label="Ödeme Bildir" icon="card-outline" onPress={() => navigation.navigate('OdemeEkle', { houseId, toUserId: otherId, maxAmount: amount })} />}
+      {amount > 0 && iOwe && <IbanCard name={name} iban={otherIban} />}
+      {amount > 0 && iOwe && <PrimaryButton label="Ödedim, bildir" icon="card-outline" onPress={() => navigation.navigate('OdemeEkle', { houseId, toUserId: otherId, maxAmount: amount })} />}
       {!amount && <EmptyState icon="checkmark-circle-outline" title="Hesaplar dengede" description="Bu kişiyle açık bir bakiyen bulunmuyor." />}
       <SectionHeader title="Ortak harcamalar" />
       {arrayOf(summary?.recentExpenses).map((item) => (
@@ -438,6 +474,7 @@ export function PaymentReportScreen({ route, navigation }) {
       const rows = arrayOf(unwrap(response)).map((m) => ({
         id: numberOf(m.userId ?? m.user?.id ?? m.id),
         name: m.fullName ?? m.name ?? m.user?.fullName ?? 'Ev arkadaşı',
+        iban: m.iban ?? m.user?.iban ?? null,
       })).filter((m) => m.id && m.id !== numberOf(user?.id));
       setMembers(rows);
       if (!receiverId && rows[0]) setReceiverId(rows[0].id);
@@ -530,6 +567,12 @@ export function PaymentReportScreen({ route, navigation }) {
           </View>
         </View>
       )}
+      {!!receiverId && (
+        <IbanCard
+          name={members.find((member) => member.id === receiverId)?.name}
+          iban={members.find((member) => member.id === receiverId)?.iban}
+        />
+      )}
       <Text style={styles.fieldLabel}>Açıklama</Text>
       <TextInput style={styles.input} value={note} onChangeText={setNote} placeholder="Örn. Temmuz ortak gider ödemesi" placeholderTextColor={theme.colors.text.disabled} />
       <PrimaryButton label={saving ? 'Gönderiliyor...' : 'Ödemeyi Bildir'} icon="paper-plane-outline" onPress={submit} disabled={saving || !receiverId || numericAmount <= 0} />
@@ -582,5 +625,11 @@ const createStyles = (theme) => StyleSheet.create({
   paymentResultIcon: { width: 36, height: 36, borderRadius: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.surface },
   paymentResultLabel: { color: theme.colors.primary[700], fontFamily: theme.typography.bold, fontSize: 12 },
   paymentResultText: { color: theme.colors.text.primary, fontFamily: theme.typography.semibold, fontSize: 14, marginTop: 3, lineHeight: 20 },
+  ibanCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 8, borderWidth: 1, borderColor: theme.colors.neutral[200], backgroundColor: theme.colors.surface, padding: 14, marginTop: 12, marginBottom: 4 },
+  ibanLabel: { color: theme.colors.text.secondary, fontFamily: theme.typography.medium, fontSize: 12 },
+  ibanValue: { color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 15, marginTop: 4, letterSpacing: 0.3 },
+  ibanHint: { color: theme.colors.text.secondary, fontFamily: theme.typography.regular, fontSize: 12, marginTop: 4 },
+  ibanButton: { minHeight: 40, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 10, borderRadius: 8, backgroundColor: theme.colors.primary[50] },
+  ibanButtonText: { color: theme.colors.primary[700], fontFamily: theme.typography.semibold, fontSize: 13 },
   paymentResultDebt: { color: theme.colors.text.secondary, fontFamily: theme.typography.regular, fontSize: 12, marginTop: 5 },
 });

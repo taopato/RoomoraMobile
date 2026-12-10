@@ -1,7 +1,8 @@
 import assert from 'node:assert/strict';
+import { isPersonalExpense, matchesScope } from '../src/utils/expensePeopleFilter.js';
 import { suggestExpenseCategory } from '../src/utils/expenseClassifier.js';
 import { getPendingReceipts } from '../src/utils/receiptDrafts.js';
-import { buildMonthlyBillChecklist } from '../src/utils/monthlyBillChecklist.js';
+import { buildMissingBillReminderText, buildMonthlyBillChecklist, getMissingBillReminderDate } from '../src/utils/monthlyBillChecklist.js';
 import { normalizeExpense as normalizeForChecklist } from '../src/utils/expenseClassifier.js';
 import {
   formatTurkishIbanDigits,
@@ -369,5 +370,24 @@ assert.equal(suggestExpenseCategory('Yemek+tatlı+kestane'), 'Food');
 assert.equal(suggestExpenseCategory('Migros alışverişi'), 'Market');
 assert.equal(suggestExpenseCategory('Sigara'), null);
 assert.equal(suggestExpenseCategory(''), null);
+
+// Eksik fatura hatırlatması: 20'sinden önce → 20'si 19:00; sonrasında → aynı gün/ertesi gün 19:00; ay sonunda yok
+assert.deepEqual(getMissingBillReminderDate(new Date(2026, 11, 10, 9, 0)), new Date(2026, 11, 20, 19, 0));
+assert.deepEqual(getMissingBillReminderDate(new Date(2026, 11, 22, 9, 0)), new Date(2026, 11, 22, 19, 0));
+assert.deepEqual(getMissingBillReminderDate(new Date(2026, 11, 22, 21, 0)), new Date(2026, 11, 23, 19, 0));
+assert.equal(getMissingBillReminderDate(new Date(2026, 11, 31, 21, 0)), null);
+assert.deepEqual(buildMissingBillReminderText(['Kira', 'Su'], 'aralık'), { title: 'Eksik fatura var', body: 'Aralık: Kira ve Su henüz girilmedi.' });
+assert.equal(buildMissingBillReminderText([], 'aralık'), null);
+
+{
+  const forOther = { payerId: 39, participants: [{ userId: 40, amount: 130 }] };
+  const mine = { payerId: 38, participants: [{ userId: 38, amount: 50 }] };
+  const shared = { payerId: 38, participants: [{ userId: 38, amount: 10 }, { userId: 39, amount: 10 }] };
+  assert.equal(isPersonalExpense(forOther), false);
+  assert.equal(isPersonalExpense(mine), true);
+  assert.deepEqual([forOther, mine, shared].map((e) => matchesScope(e, 'single')), [true, true, false]);
+  assert.deepEqual([forOther, mine, shared].map((e) => matchesScope(e, 'shared')), [false, false, true]);
+  assert.equal(matchesScope({ isPlan: true, participants: [] }, 'shared'), true);
+}
 
 console.log('Roomora domain tests passed.');

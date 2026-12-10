@@ -109,9 +109,16 @@ export default function FaturaDetayi({ route, navigation }) {
 
   const remove = () => Alert.alert(
     'Faturayı sil',
-    'Bu fatura ve ona bağlı borç dağılımı silinecek. Bu işlem geri alınamaz.',
+    'Tutar yanlışsa silmek yerine düzenleyebilirsin. Silersen fatura ve borç dağılımı geri alınamaz.',
     [
       { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Düzenle', onPress: () => navigation.navigate('FaturaEkle', {
+        billId,
+        houseId: houseId || bill?.houseId,
+        houseName,
+        isEditing: true,
+        initialBill: bill,
+      }) },
       {
         text: 'Sil',
         style: 'destructive',
