@@ -75,7 +75,9 @@ export default function FaturaEkle({ route, navigation }) {
   const [amount, setAmount] = useState('');
   const [billDate, setBillDate] = useState(todayISO());
   const [dueDate, setDueDate] = useState(todayISO());
-  const [billType, setBillType] = useState('Electricity');
+  const [billType, setBillType] = useState(
+    !params.isEditing && BILL_TYPES.some((item) => item.key === params.initialType) ? params.initialType : 'Electricity'
+  );
   const [note, setNote] = useState('');
   const [members, setMembers] = useState([]);
   const [participantIds, setParticipantIds] = useState([]);

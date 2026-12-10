@@ -1,0 +1,56 @@
+import { getItemDate } from './expenseHelpers.js';
+
+// Evdeki temel aylık faturalar; sıra kullanıcıların alışık olduğu sırayla aynı.
+export const MONTHLY_BILL_ITEMS = [
+  { key: 'Rent', label: 'Kira', icon: 'home-outline' },
+  { key: 'Gas', label: 'Doğalgaz', icon: 'flame-outline' },
+  { key: 'Electricity', label: 'Elektrik', icon: 'flash-outline' },
+  { key: 'Water', label: 'Su', icon: 'water-outline' },
+  { key: 'Internet', label: 'İnternet', icon: 'wifi-outline' },
+];
+
+// Backend RecurringCharge.ChargeType: Rent=0, Internet=1, Electric=2, Water=3, Gas=4, Other=99.
+const SCHEDULED_TYPE_TO_KEY = {
+  0: 'Rent', 1: 'Internet', 2: 'Electricity', 3: 'Water', 4: 'Gas',
+  rent: 'Rent', internet: 'Internet', electric: 'Electricity', electricity: 'Electricity', water: 'Water', gas: 'Gas',
+};
+
+const scheduledKey = (plan) => {
+  const type = plan?.type ?? plan?.Type ?? plan?.chargeType ?? plan?.ChargeType;
+  if (type == null) return null;
+  return SCHEDULED_TYPE_TO_KEY[typeof type === 'string' ? type.toLowerCase() : Number(type)] || null;
+};
+
+const isSameMonth = (date, now) =>
+  date instanceof Date &&
+  Number.isFinite(date.getTime()) &&
+  date.getFullYear() === now.getFullYear() &&
+  date.getMonth() === now.getMonth();
+
+/**
+ * Bu ay hangi temel faturaların girildiğini döndürür.
+ * status: 'entered' (bu ay tarihli kayıt var), 'planned' (aktif planlı ödeme var), 'missing'.
+ */
+export const buildMonthlyBillChecklist = (expenses = [], scheduled = [], now = new Date()) => {
+  const entered = new Map();
+  for (const item of expenses) {
+    if (!item?.key || item?.isPlan) continue;
+    if (!isSameMonth(getItemDate(item), now)) continue;
+    const current = entered.get(item.key) || { count: 0, amount: 0 };
+    entered.set(item.key, { count: current.count + 1, amount: current.amount + Number(item.amount || 0) });
+  }
+
+  const planned = new Set(
+    (scheduled || [])
+      .filter((plan) => plan?.isActive !== false && plan?.IsActive !== false)
+      .map(scheduledKey)
+      .filter(Boolean)
+  );
+
+  return MONTHLY_BILL_ITEMS.map((bill) => {
+    const hit = entered.get(bill.key);
+    if (hit) return { ...bill, status: 'entered', count: hit.count, amount: hit.amount };
+    if (planned.has(bill.key)) return { ...bill, status: 'planned', count: 0, amount: 0 };
+    return { ...bill, status: 'missing', count: 0, amount: 0 };
+  });
+};

@@ -908,11 +908,25 @@ const EN = {
   'Son 30 günde görüntülenen gider': 'Expenses shown in the last 30 days',
   'Tüm zamanlarda görüntülenen gider': 'Expenses shown for all time',
   'Ayrıntılar': 'Details',
+  // Aylık fatura listesi, fiş taslakları, plan silme
+  'Bu Ayın Faturaları': "This Month's Bills",
+  'Eksik faturaya dokunarak hemen ekleyebilirsin.': 'Tap a missing bill to add it now.',
+  'Bu ayın bütün faturaları girildi': "All of this month's bills are entered",
+  'EKSİK': 'MISSING',
+  'TAMAM': 'DONE',
+  'TASLAK': 'DRAFT',
+  'Harcamaya çevirmek için dokun': 'Tap to turn into an expense',
+  'Planı sil': 'Delete plan',
+  'Plan silinemedi': 'Plan could not be deleted',
 };
 
 const PARTIAL_EN = {
   ' için ödeme zamanı yaklaşıyor.': ' is due soon.',
   '· Ödeyen:': '· Paid by:',
+  ' faturaları': ' bills',
+  ' fatura girildi': ' bills entered',
+  'Eksik:': 'Missing:',
+  ' fiş taslağın bekliyor': ' receipt drafts waiting',
   ' kategorisini kaldırmak istediğine emin misin?': ' category?',
   'adresine gönderdiğimiz 6 haneli kodu gir.': 'and enter the 6-digit code we sent.',
   'alacağın oluşur.': 'will be owed to you.',

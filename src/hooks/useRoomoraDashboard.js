@@ -4,6 +4,7 @@ import { expensesApi, houseApi, paymentsApi, receiptsApi, scheduledChargesApi } 
 import { normalizeExpense } from '../utils/expenseClassifier';
 import { deduplicateMonthlyPlans, getInstallmentPlans, getItemDate, sortByDateDesc } from '../utils/expenseHelpers';
 import { attachReceiptDates } from '../utils/expenseTimeline';
+import { getPendingReceipts } from '../utils/receiptDrafts';
 import { syncBillReminders } from '../services/pushNotifications';
 
 const arrayFrom = (response) => {
@@ -22,6 +23,7 @@ export default function useRoomoraDashboard(user) {
     installmentPlans: [],
     scheduled: [],
     pendingPayments: [],
+    pendingReceipts: [],
     payable: 0,
     receivable: 0,
   });
@@ -38,6 +40,7 @@ export default function useRoomoraDashboard(user) {
         installmentPlans: [],
         scheduled: [],
         pendingPayments: [],
+        pendingReceipts: [],
         payable: 0,
         receivable: 0,
       }));
@@ -100,6 +103,7 @@ export default function useRoomoraDashboard(user) {
       installmentPlans,
       scheduled,
       pendingPayments: arrayFrom(pendingResponse),
+      pendingReceipts: getPendingReceipts(receipts, user.id),
       payable: netPayable ?? Number(mine?.payable ?? mine?.borc ?? mine?.totalDebt ?? 0),
       receivable: netReceivable ?? Number(mine?.receivable ?? mine?.alacak ?? mine?.totalReceivable ?? 0),
     });

@@ -21,6 +21,7 @@ import { getCategoryIconName } from '../../constants/ExpenseEnums';
 import { getExpenseDisplayTitle, getItemDate, shortName } from '../../utils/expenseHelpers';
 import { getAddedDate, sortExpensesByTimeline } from '../../utils/expenseTimeline';
 import ScheduledChargeCard from '../../components/ScheduledChargeCard';
+import { buildMonthlyBillChecklist } from '../../utils/monthlyBillChecklist';
 import { expensesApi, ledgerApi, scheduledChargesApi } from '../../services/api';
 import eventBus from '../../shared/events/bus';
 
@@ -71,13 +72,31 @@ export default function RoomoraBills({ navigation }) {
   });
   const total = monthBills.reduce((sum, item) => sum + Number(item.amount || 0), 0);
   const visibleBills = showAllBills ? bills : bills.slice(0, 12);
+  const checklist = useMemo(
+    () => buildMonthlyBillChecklist(data.expenses, data.scheduled, new Date()),
+    [data.expenses, data.scheduled]
+  );
+  const enteredCount = checklist.filter((item) => item.status !== 'missing').length;
+  const monthName = now.toLocaleDateString(getLocale(), { month: 'long' });
 
-  const openCreate = () => {
+  const openCreate = (initialType) => {
     if (!data.houseId) {
       navigation.navigate('GrupListesi', { redirectTo: 'FaturaEkle' });
       return;
     }
-    navigation.navigate('FaturaEkle', { houseId: data.houseId, houseName: data.houseName });
+    navigation.navigate('FaturaEkle', {
+      houseId: data.houseId,
+      houseName: data.houseName,
+      ...(typeof initialType === 'string' ? { initialType } : {}),
+    });
+  };
+
+  const onChecklistPress = (item) => {
+    if (item.status === 'missing') {
+      openCreate(item.key);
+      return;
+    }
+    setFilter(item.key);
   };
 
   const toggleShare = async (plan, share, isPaid) => {
@@ -153,6 +172,27 @@ export default function RoomoraBills({ navigation }) {
     ]
   );
 
+  const removePlan = (plan, count) => Alert.alert(
+    'Planı sil',
+    `"${getExpenseDisplayTitle(plan)}" planı ve ${count} taksitin tamamı silinecek. Ödemesi yapılmış taksit varsa işlem engellenir.`,
+    [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Planı sil', style: 'destructive', onPress: async () => {
+        setBusyInstallmentId(plan.id);
+        try {
+          await expensesApi.remove(plan.id);
+          setExpandedPlanId(null);
+          eventBus.emit('expenses:updated', { houseId: data.houseId });
+          await data.refresh();
+        } catch (error) {
+          Alert.alert('Plan silinemedi', error?.response?.data?.message || 'Lütfen tekrar deneyin.');
+        } finally {
+          setBusyInstallmentId(null);
+        }
+      } },
+    ]
+  );
+
   return (
     <View style={styles.screen}>
       <ScrollView
@@ -180,7 +220,43 @@ export default function RoomoraBills({ navigation }) {
           </View>
         </View>
 
-        <PrimaryButton label="Yeni Fatura Ekle" icon="add" onPress={openCreate} />
+        {!data.loading && !screenError && (
+          <View style={styles.checklist}>
+            <View style={styles.checklistHeader}>
+              <Text style={styles.checklistTitle}>{`${monthName} faturaları`}</Text>
+              <Text style={[styles.checklistCount, enteredCount < checklist.length && styles.checklistCountMissing]}>
+                {`${enteredCount}/${checklist.length} girildi`}
+              </Text>
+            </View>
+            <View style={styles.checklistRow}>
+              {checklist.map((item) => {
+                const ok = item.status !== 'missing';
+                return (
+                  <TouchableOpacity
+                    key={item.key}
+                    style={[styles.checkItem, ok ? styles.checkItemOk : styles.checkItemMissing]}
+                    onPress={() => onChecklistPress(item)}
+                    activeOpacity={0.8}
+                    accessibilityLabel={`${item.label} ${ok ? (item.status === 'planned' ? 'planlı' : 'girildi') : 'girilmedi, eklemek için dokun'}`}
+                  >
+                    <Ionicons name={item.icon} size={18} color={ok ? theme.colors.success[700] : theme.colors.error[700]} />
+                    <Text style={styles.checkLabel} numberOfLines={1}>{item.label}</Text>
+                    <Ionicons
+                      name={ok ? 'checkmark-circle' : 'close-circle'}
+                      size={16}
+                      color={ok ? theme.colors.success[600] : theme.colors.error[600]}
+                    />
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+            {enteredCount < checklist.length && (
+              <Text style={styles.checklistHint}>Eksik faturaya dokunarak hemen ekleyebilirsin.</Text>
+            )}
+          </View>
+        )}
+
+        <PrimaryButton label="Yeni Fatura Ekle" icon="add" onPress={() => openCreate()} />
         <TouchableOpacity
           style={styles.plannedAction}
           onPress={() => navigation.navigate('DuzenliGiderEkle', {
@@ -276,6 +352,19 @@ export default function RoomoraBills({ navigation }) {
                       </View>
                     );
                   })}
+                  {expanded && (
+                    <View style={styles.installmentActions}>
+                      <TouchableOpacity
+                        style={styles.installmentAction}
+                        disabled={busyInstallmentId === plan.id}
+                        onPress={() => removePlan(plan, count)}
+                        accessibilityLabel={`${getExpenseDisplayTitle(plan)} planını sil`}
+                      >
+                        <Ionicons name="trash-outline" size={17} color={theme.colors.error[700]} />
+                        <Text style={styles.installmentDeleteText}>Planı sil</Text>
+                      </TouchableOpacity>
+                    </View>
+                  )}
                 </View>
               );
             })}
@@ -297,7 +386,7 @@ export default function RoomoraBills({ navigation }) {
             title="Henüz fatura yok"
             description="Elektrik, su, internet veya kira kaydını buradan ekleyebilirsin."
             action="Fatura Ekle"
-            onAction={openCreate}
+            onAction={() => openCreate()}
           />
         ) : visibleBills.map((item) => (
           <ListRow
@@ -306,8 +395,6 @@ export default function RoomoraBills({ navigation }) {
             title={getExpenseDisplayTitle(item)}
             subtitle={`${shortName(item?._raw?.odeyenKullaniciAdi) || 'Bir ev üyesi'} ödedi · ${getItemDate(item).toLocaleDateString(getLocale())}${isRecentlyAdded(item, now) ? ' · Yeni' : ''}`}
             amount={item.amount}
-            badge="PAYLAŞILDI"
-            badgeTone="success"
             onPress={() => navigation.navigate('BillDetail', {
               billId: item.id,
               houseId: data.houseId,
@@ -361,6 +448,33 @@ const makeStyles = (theme, insets) => StyleSheet.create({
     fontSize: 14,
   },
   filters: { gap: 8, paddingVertical: 14 },
+  checklist: {
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: theme.colors.neutral[200],
+    backgroundColor: theme.colors.surface,
+    padding: 12,
+    marginBottom: 12,
+  },
+  checklistHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 },
+  checklistTitle: { color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 14, textTransform: 'capitalize' },
+  checklistCount: { color: theme.colors.success[700], fontFamily: theme.typography.semibold, fontSize: 12 },
+  checklistCountMissing: { color: theme.colors.error[700] },
+  checklistRow: { flexDirection: 'row', gap: 6 },
+  checkItem: {
+    flex: 1,
+    minHeight: 64,
+    borderRadius: 8,
+    borderWidth: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: 3,
+    paddingHorizontal: 2,
+  },
+  checkItemOk: { borderColor: theme.colors.success[200], backgroundColor: theme.colors.success[50] },
+  checkItemMissing: { borderColor: theme.colors.error[200], backgroundColor: theme.colors.error[50] },
+  checkLabel: { color: theme.colors.text.primary, fontFamily: theme.typography.semibold, fontSize: 11 },
+  checklistHint: { color: theme.colors.text.secondary, fontFamily: theme.typography.regular, fontSize: 12, marginTop: 8 },
   installmentRow: { marginLeft: 14, marginBottom: 8, borderLeftWidth: 2, borderLeftColor: theme.colors.primary[100], paddingLeft: 8 },
   installmentActions: { flexDirection: 'row', justifyContent: 'flex-end', gap: 16, marginTop: -4, paddingBottom: 8 },
   installmentAction: { minHeight: 36, flexDirection: 'row', alignItems: 'center', gap: 5, paddingHorizontal: 8 },

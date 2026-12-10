@@ -1,4 +1,7 @@
 import assert from 'node:assert/strict';
+import { getPendingReceipts } from '../src/utils/receiptDrafts.js';
+import { buildMonthlyBillChecklist } from '../src/utils/monthlyBillChecklist.js';
+import { normalizeExpense as normalizeForChecklist } from '../src/utils/expenseClassifier.js';
 import {
   formatTurkishIbanDigits,
   formatTurkishMobile,
@@ -330,5 +333,34 @@ assert.equal(peopleExpenses.filter((item) => matchesPeople(item)).length, 3);
 assert.equal(shownAmount(peopleExpenses[0], 2), 30);
 assert.equal(shownAmount(peopleExpenses[0], ANYONE), 90);
 assert.equal(peopleExpenses[2].participants.length, 2);
+
+// Aylık fatura listesi: bu ay tarihli fatura ✓, geçen aya ait ✗, planlı ödeme ✓ (planlı)
+{
+  const now = new Date('2026-12-10T09:00:00Z');
+  const items = [
+    { id: 1, description: 'Doğalgaz Faturası', tutar: 2900, category: 6, createdDate: '2026-12-10T12:00:00', postDate: '2026-12-10T12:00:00' },
+    { id: 2, description: 'İnternet Faturası', tutar: 840, category: 1, createdDate: '2026-12-10T12:00:00', postDate: '2026-12-10T12:00:00' },
+    { id: 3, description: 'Elektrik', tutar: 900, category: 2, createdDate: '2026-11-20T12:00:00', postDate: '2026-11-20T12:00:00' },
+    { id: 4, description: 'Market', tutar: 100, category: 4, createdDate: '2026-12-05T12:00:00', postDate: '2026-12-05T12:00:00' },
+  ].map(normalizeForChecklist);
+  const list = buildMonthlyBillChecklist(items, [{ id: 9, type: 0, isActive: true }], now);
+  const byKey = Object.fromEntries(list.map((item) => [item.key, item.status]));
+  assert.deepEqual(byKey, { Rent: 'planned', Gas: 'entered', Electricity: 'missing', Water: 'missing', Internet: 'entered' });
+  assert.equal(list.find((item) => item.key === 'Gas').amount, 2900);
+  assert.deepEqual(buildMonthlyBillChecklist([], [], now).map((item) => item.status), ['missing', 'missing', 'missing', 'missing', 'missing']);
+}
+
+// Fiş taslakları: yalnızca bana ait, dönüştürülmemiş ve son 30 gün
+{
+  const now = Date.parse('2026-12-10T09:00:00Z');
+  const receipts = [
+    { id: 1, uploadedByUserId: 38, status: 'Parsed', createdAt: '2026-12-09T10:00:00Z' },
+    { id: 2, uploadedByUserId: 38, status: 'Converted', createdAt: '2026-12-09T10:00:00Z', convertedExpenseId: 5 },
+    { id: 3, uploadedByUserId: 39, status: 1, createdAt: '2026-12-09T10:00:00Z' },
+    { id: 4, uploadedByUserId: 38, status: 0, createdAt: '2026-10-01T10:00:00Z' },
+    { id: 5, uploadedByUserId: 38, status: 3, createdAt: '2026-12-01T10:00:00Z' },
+  ];
+  assert.deepEqual(getPendingReceipts(receipts, 38, now).map((item) => item.id), [1]);
+}
 
 console.log('Roomora domain tests passed.');
