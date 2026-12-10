@@ -81,6 +81,12 @@ export default function useRoomoraDashboard(user) {
     const debtBody = debtResponse?.data?.data ?? debtResponse?.data ?? {};
     const totals = Array.isArray(debtBody?.totals) ? debtBody.totals : [];
     const mine = totals.find((item) => Number(item.userId) === Number(user.id)) || debtBody;
+    // Karşılıklı borçlar netlenir: A, B'ye 3.756 ve B, A'ya 3.005 borçluysa gerçekte A 751 öder.
+    // Borçlar ekranı net çiftleri gösteriyor; ana kart da aynı rakamı göstermeli.
+    const pairs = Array.isArray(debtBody?.pairs) ? debtBody.pairs : null;
+    const me = Number(user.id);
+    const netPayable = pairs ? pairs.filter((pair) => Number(pair.fromUserId) === me).reduce((sum, pair) => sum + Number(pair.netAmount || 0), 0) : null;
+    const netReceivable = pairs ? pairs.filter((pair) => Number(pair.toUserId) === me).reduce((sum, pair) => sum + Number(pair.netAmount || 0), 0) : null;
 
     const scheduled = arrayFrom(scheduledResponse);
     if (!isTrip) syncBillReminders(scheduled, true).catch(() => {});
@@ -94,8 +100,8 @@ export default function useRoomoraDashboard(user) {
       installmentPlans,
       scheduled,
       pendingPayments: arrayFrom(pendingResponse),
-      payable: Number(mine?.payable ?? mine?.borc ?? mine?.totalDebt ?? 0),
-      receivable: Number(mine?.receivable ?? mine?.alacak ?? mine?.totalReceivable ?? 0),
+      payable: netPayable ?? Number(mine?.payable ?? mine?.borc ?? mine?.totalDebt ?? 0),
+      receivable: netReceivable ?? Number(mine?.receivable ?? mine?.alacak ?? mine?.totalReceivable ?? 0),
     });
   }, [houseId, user?.defaultHouseType, user?.id]);
 

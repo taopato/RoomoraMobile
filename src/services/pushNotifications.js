@@ -1,4 +1,4 @@
-import { Platform } from 'react-native';
+import { Linking, Platform } from 'react-native';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import Constants from 'expo-constants';
 import * as Device from 'expo-device';
@@ -22,8 +22,70 @@ Notifications.setNotificationHandler({
   }),
 });
 
+// Kayıt sonucu: granted | denied | undetermined | unsupported | error
+let pushStatus = { state: 'unknown', canAskAgain: true, error: '' };
+const statusListeners = new Set();
+const setPushStatus = (next) => {
+  pushStatus = { ...pushStatus, ...next };
+  statusListeners.forEach((listener) => listener(pushStatus));
+};
+export const getPushStatus = () => pushStatus;
+export function subscribeToPushStatus(listener) {
+  statusListeners.add(listener);
+  listener(pushStatus);
+  return () => statusListeners.delete(listener);
+}
+
+const LAST_REGISTER_KEY = 'roomora:push-registered-at';
+const REGISTER_REFRESH_MS = 6 * 60 * 60 * 1000;
+
+// Uygulama her öne geldiğinde çağrılır: izin sonradan açıldıysa veya token değiştiyse cihaz yeniden kaydolur
+export async function ensurePushRegistration({ force = false } = {}) {
+  if (Platform.OS === 'web' || !Device.isDevice) {
+    setPushStatus({ state: 'unsupported' });
+    return null;
+  }
+  const permission = await Notifications.getPermissionsAsync();
+  if (permission.status !== 'granted') {
+    setPushStatus({ state: permission.status, canAskAgain: permission.canAskAgain !== false });
+    // İlk açılışta izin hiç sorulmadıysa sor; reddedildiyse ekranda uyarı gösterilir
+    if (permission.status !== 'undetermined') return null;
+  }
+  const lastRegistered = Number(await AsyncStorage.getItem(LAST_REGISTER_KEY)) || 0;
+  if (!force && permission.status === 'granted' && Date.now() - lastRegistered < REGISTER_REFRESH_MS) {
+    setPushStatus({ state: 'granted', error: '' });
+    return AsyncStorage.getItem(TOKEN_KEY);
+  }
+  return registerPushNotifications();
+}
+
+// Ana ekrandaki "Bildirimleri aç" düğmesi: sorulabiliyorsa izin ister, sorulamıyorsa sistem ayarlarını açar
+export async function requestPushPermissionFromUser() {
+  if (Platform.OS === 'web' || !Device.isDevice) return false;
+  const current = await Notifications.getPermissionsAsync();
+  if (current.status !== 'granted' && current.canAskAgain === false) {
+    await Linking.openSettings().catch(() => {});
+    return false;
+  }
+  const token = await registerPushNotifications().catch(() => null);
+  return Boolean(token);
+}
+
 export async function registerPushNotifications(preferences = {}) {
-  if (Platform.OS === 'web' || !Device.isDevice) return null;
+  try {
+    return await registerPushNotificationsNow(preferences);
+  } catch (error) {
+    // Android'de Firebase yapılandırması yoksa token alınamaz; hata sessizce kaybolmasın
+    setPushStatus({ state: 'error', error: String(error?.message || error || '').slice(0, 200) });
+    throw error;
+  }
+}
+
+async function registerPushNotificationsNow(preferences = {}) {
+  if (Platform.OS === 'web' || !Device.isDevice) {
+    setPushStatus({ state: 'unsupported' });
+    return null;
+  }
 
   if (Platform.OS === 'android') {
     await Notifications.setNotificationChannelAsync('default', {
@@ -37,11 +99,17 @@ export async function registerPushNotifications(preferences = {}) {
   const permission = current.status === 'granted'
     ? current
     : await Notifications.requestPermissionsAsync();
-  if (permission.status !== 'granted') return null;
+  if (permission.status !== 'granted') {
+    setPushStatus({ state: permission.status, canAskAgain: permission.canAskAgain !== false });
+    return null;
+  }
 
   const projectId = Constants.expoConfig?.extra?.eas?.projectId
     || Constants.easConfig?.projectId;
-  if (!projectId) return null;
+  if (!projectId) {
+    setPushStatus({ state: 'error', error: 'projectId' });
+    return null;
+  }
 
   let storedPreferences = {};
   try {
@@ -61,6 +129,8 @@ export async function registerPushNotifications(preferences = {}) {
     billEnabled: resolvedPreferences.bill !== false,
     groupEnabled: resolvedPreferences.house !== false,
   });
+  await AsyncStorage.setItem(LAST_REGISTER_KEY, String(Date.now()));
+  setPushStatus({ state: 'granted', canAskAgain: true, error: '' });
   await syncInactivityReminder(resolvedPreferences.inactivity === true);
   return token;
 }
@@ -92,10 +162,13 @@ export async function unregisterPushNotifications() {
   const token = await AsyncStorage.getItem(TOKEN_KEY);
   if (token) await pushDevicesApi.unregister(token).catch(() => {});
   await AsyncStorage.removeItem(TOKEN_KEY);
+  await AsyncStorage.removeItem(LAST_REGISTER_KEY);
 }
 
 // Oturum kapanınca önceki kullanıcının yerel hatırlatmaları kalmasın
 export async function clearLocalReminders() {
+  // Aynı telefonda başka bir hesap açılırsa cihaz o hesaba hemen yeniden kaydolsun
+  await AsyncStorage.removeItem(LAST_REGISTER_KEY).catch(() => {});
   await syncInactivityReminder(false).catch(() => {});
   await syncBillReminders([], false).catch(() => {});
 }

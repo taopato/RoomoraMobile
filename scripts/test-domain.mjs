@@ -21,7 +21,8 @@ import {
 } from '../src/utils/receiptAssignments.js';
 import { getContainedImageMetrics, getContainedOverlayStyle } from '../src/utils/receiptLayout.js';
 import { selectParticipant } from '../src/utils/participantSelection.js';
-import { attachReceiptDates, getTimelineDate, sortExpensesByTimeline } from '../src/utils/expenseTimeline.js';
+import { attachReceiptDates, buildExpenseFeed, getAddedDate, getTimelineDate, sortExpensesByTimeline } from '../src/utils/expenseTimeline.js';
+import { normalizeExpense } from '../src/utils/expenseClassifier.js';
 import { deduplicateMonthlyPlans, getInstallmentPlans } from '../src/utils/expenseHelpers.js';
 import { getReadableReceiptItemName, getReceiptStoreName, getReceiptTitle } from '../src/utils/receiptPresentation.js';
 import { allocateShareUnits, hasCustomShareUnits, normalizeShareUnits, shareUnitsSummary } from '../src/utils/shareUnits.js';
@@ -94,6 +95,29 @@ const singleInstallmentExpenses = [
   { id: 1531, _raw: { installmentCount: 1, parentExpenseId: 1530, installmentIndex: 1 } },
 ];
 assert.deepEqual(getInstallmentPlans(singleInstallmentExpenses).map((item) => item.id), [1530]);
+// Geçmiş tarihli fatura (30 Kasım) 2 Aralık'ta girildiyse "eklenme" sıralamasında en üstte olmalı
+const addedOrder = sortExpensesByTimeline([
+  { id: 1551, _raw: { kayitTarihi: '2026-12-01T20:46:00Z', recordedAt: '2026-12-01T20:46:01Z' } },
+  { id: 1552, _raw: { kayitTarihi: '2026-11-30T12:00:00Z', postDate: '2026-11-30T12:00:00Z', recordedAt: '2026-12-02T13:49:54Z' } },
+]);
+assert.equal(addedOrder[0].id, 1552);
+assert.equal(sortExpensesByTimeline(addedOrder, 'expense')[0].id, 1551);
+// Plan taksiti paylaşılmaya başladığı gün listeye "yeni" olarak düşer
+assert.equal(getAddedDate({ _raw: { parentExpenseId: 1504, recordedAt: '2026-11-14T17:29:00Z', postDate: '2026-12-27T00:00:00Z' } }).toISOString(), '2026-12-27T00:00:00.000Z');
+const feedNow = new Date('2026-12-10T08:00:00Z');
+const feed = buildExpenseFeed([
+  { id: 1573, date: '2026-12-10T12:00:00Z', _raw: { postDate: '2026-12-10T12:00:00Z', recordedAt: '2026-12-10T07:48:22Z' } },
+  { id: 1506, date: '2026-12-27T00:00:00Z', _raw: { parentExpenseId: 1504, postDate: '2026-12-27T00:00:00Z', recordedAt: '2026-11-14T17:29:00Z' } },
+], [{ id: 1504, amount: 6000, _raw: { installmentCount: 6, recordedAt: '2026-11-14T17:29:00Z' } }], feedNow);
+// Bugünün 12:00'sine tarihli fatura gizlenmez, ileri taksit gizlenir, plan satırı görünür
+assert.deepEqual(feed.map((item) => item.id), [1573, 1504]);
+assert.equal(feed[1].isPlan, true);
+assert.equal(feed[1].monthlyAmount, 1000);
+assert.equal(getTimelineDate(feed[1], 'expense').toISOString(), '2026-11-14T17:29:00.000Z');
+// Başlıkta "su" geçmesi market alışverişini faturaya çevirmez
+assert.equal(normalizeExpense({ id: 1, tur: 'Su ekmek', category: 4 }).kind, 'other');
+assert.equal(normalizeExpense({ id: 2, tur: 'Su Faturası', category: 3 }).kind, 'bill');
+assert.equal(normalizeExpense({ id: 3, tur: 'Süpürge', category: 99, parentExpenseId: 1504, installmentCount: 6 }).kind, 'bill');
 assert.equal(translate('Faturalar'), 'Faturalar');
 assert.equal(getLocale(), 'tr-TR');
 setActiveLanguage('en');

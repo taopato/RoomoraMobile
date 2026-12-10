@@ -20,9 +20,10 @@ import {
 import {
   getExpenseDisplayTitle,
   getItemDate,
-  isFutureExpense,
+  shortName,
 } from '../../utils/expenseHelpers';
-import { sortExpensesByTimeline } from '../../utils/expenseTimeline';
+import { buildExpenseFeed, getAddedDate, sortExpensesByTimeline } from '../../utils/expenseTimeline';
+import PushPermissionBanner from '../../components/PushPermissionBanner';
 import { getCategoryIconName } from '../../constants/ExpenseEnums';
 import BrandMark from '../../components/BrandMark';
 
@@ -51,9 +52,11 @@ export default function RoomoraHome({ navigation }) {
   const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
   const firstName = String(user?.fullName || 'Kullanıcı').trim().split(/\s+/)[0];
   const isTrip = String(data.groupType || '').toLowerCase() === 'trip';
-  const recent = sortExpensesByTimeline(data.expenses.filter((item) => !isFutureExpense(item))).slice(0, 4);
-  const upcomingBill = !isTrip && data.expenses.find((item) =>
-    ['Electricity', 'Water', 'Gas', 'Internet', 'Rent'].includes(item.key)
+  // Son eklenen en üstte: fatura tarihi bugünün 12:00'si olsa bile girildiği an listeye düşer
+  const feed = sortExpensesByTimeline(buildExpenseFeed(data.expenses, data.installmentPlans));
+  const recent = feed.slice(0, 4);
+  const upcomingBill = !isTrip && feed.find((item) =>
+    !item.isPlan && ['Electricity', 'Water', 'Gas', 'Internet', 'Rent'].includes(item.key)
   );
 
   useEffect(() => {
@@ -131,6 +134,8 @@ export default function RoomoraHome({ navigation }) {
           />
         ) : (
           <>
+            <PushPermissionBanner />
+
             <BalanceCard
               balance={data.balance}
               payable={data.payable}
@@ -163,7 +168,7 @@ export default function RoomoraHome({ navigation }) {
                 <ListRow
                   icon={getCategoryIconName(upcomingBill.key)}
                   title={getExpenseDisplayTitle(upcomingBill)}
-                  subtitle={`${upcomingBill.payerName || 'Bir ev üyesi'} ödedi · ${dayLabel(getItemDate(upcomingBill))}`}
+                  subtitle={`${shortName(upcomingBill.payerName) || 'Bir ev üyesi'} ödedi · ${dayLabel(getItemDate(upcomingBill))}`}
                   amount={upcomingBill.amount}
                   badge="PAYLAŞILDI"
                   badgeTone="success"
@@ -187,12 +192,17 @@ export default function RoomoraHome({ navigation }) {
               />
             ) : recent.map((item) => (
               <ListRow
-                key={String(item.id)}
-                icon={getCategoryIconName(item.key)}
+                key={item.isPlan ? `plan-${item.id}` : String(item.id)}
+                icon={item.isPlan ? 'calendar-outline' : getCategoryIconName(item.key)}
                 title={getExpenseDisplayTitle(item)}
-                subtitle={`${dayLabel(item.receiptUploadedAt || getItemDate(item))}${item.payerName ? ` · Ödeyen: ${item.payerName}` : ''}`}
+                subtitle={item.isPlan
+                  ? `${dayLabel(getAddedDate(item))} · ${item.installmentCount} taksit${item.payerName ? ` · Ödeyen: ${shortName(item.payerName)}` : ''}`
+                  : `${dayLabel(getAddedDate(item) || getItemDate(item))}${item.payerName ? ` · Ödeyen: ${shortName(item.payerName)}` : ''}`}
                 amount={item.amount}
-                onPress={() => requireHouse('HarcamaDetayi', { expenseId: item.id })}
+                badge={item.isPlan ? 'TAKSİT PLANI' : undefined}
+                onPress={() => (item.isPlan
+                  ? navigation.navigate('MainTabs', { screen: 'Faturalar' })
+                  : requireHouse('HarcamaDetayi', { expenseId: item.id }))}
               />
             ))}
 

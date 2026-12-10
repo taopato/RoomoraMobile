@@ -17,8 +17,8 @@ import {
   money,
 } from '../../shared/ui/roomora/CanonicalUI';
 import { getCategoryDisplayName, getCategoryIconName } from '../../constants/ExpenseEnums';
-import { getExpenseDisplayTitle, getItemDate } from '../../utils/expenseHelpers';
-import { getTimelineDate, sortExpensesByTimeline } from '../../utils/expenseTimeline';
+import { getExpenseDisplayTitle, getItemDate, shortName } from '../../utils/expenseHelpers';
+import { buildExpenseFeed, getTimelineDate, sortExpensesByTimeline } from '../../utils/expenseTimeline';
 import { ANYONE, matchesPeople, shownAmount } from '../../utils/expensePeopleFilter';
 import { houseApi } from '../../services/api';
 
@@ -100,10 +100,15 @@ export default function RoomoraExpenses({ navigation }) {
     }))];
   }, [data.expenses, isTrip]);
 
-  const items = useMemo(() => sortExpensesByTimeline(data.expenses.filter((item) => {
+  const feed = useMemo(() => buildExpenseFeed(data.expenses, data.installmentPlans), [data.expenses, data.installmentPlans]);
+  const items = useMemo(() => sortExpensesByTimeline(feed.filter((item) => {
+    // Plan satırının payları aylık taksitlerdedir; kişi filtresi seçiliyken plan satırı gösterilmez
+    if (item.isPlan && (payer !== ANYONE || beneficiary !== ANYONE)) {
+      if (payer === ANYONE || Number(item.payerId) !== Number(payer) || beneficiary !== ANYONE) return false;
+    }
     const matchesFilter = filter === 'all'
       || item.key === filter
-      || (filter === 'bill' && item.kind === 'bill');
+      || (filter === 'bill' && (item.kind === 'bill' || item.isPlan));
     const date = getTimelineDate(item, sortMode);
     const now = new Date();
     const matchesPeriod = period === 'all'
@@ -114,12 +119,14 @@ export default function RoomoraExpenses({ navigation }) {
     const haystack = `${getExpenseDisplayTitle(item)} ${item.payerName || ''}`.toLocaleLowerCase('tr-TR');
     return matchesFilter
       && matchesPeriod
-      && matchesPeople(item, payer, beneficiary)
+      && (item.isPlan || matchesPeople(item, payer, beneficiary))
       && haystack.includes(search.trim().toLocaleLowerCase('tr-TR'));
-  }), sortMode), [data.expenses, filter, period, search, sortMode, payer, beneficiary]);
+  }), sortMode), [feed, filter, period, search, sortMode, payer, beneficiary]);
   const visibleItems = items.slice(0, visibleCount);
 
-  const total = items.reduce((sum, item) => sum + shownAmount(item, beneficiary), 0);
+  // Taksit planının toplamı katılmaz; her ay paylaşılan taksit zaten ayrı satırdır
+  const entries = items.filter((item) => !item.isPlan);
+  const total = entries.reduce((sum, item) => sum + shownAmount(item, beneficiary), 0);
   const en = getLocale().startsWith('en');
   const peopleSummary = !peopleActive ? '' : en
     ? `${payer === ANYONE ? 'Anyone' : personName(payer)} → ${beneficiary === ANYONE ? 'anyone' : personName(beneficiary)}`
@@ -142,11 +149,11 @@ export default function RoomoraExpenses({ navigation }) {
         <PageHeader title="Giderler" subtitle={data.houseName} />
 
         <View style={styles.totalCard}>
-          <Text style={styles.totalLabel}>{beneficiary !== ANYONE ? 'Seçilen kişinin payı' : isTrip ? 'Görüntülenen gezi gideri' : 'Bu ay görüntülenen gider'}</Text>
+          <Text style={styles.totalLabel}>{beneficiary !== ANYONE ? 'Seçilen kişinin payı' : isTrip ? 'Görüntülenen gezi gideri' : period === 'month' ? 'Bu ay görüntülenen gider' : period === '30days' ? 'Son 30 günde görüntülenen gider' : 'Tüm zamanlarda görüntülenen gider'}</Text>
           <View style={styles.totalRow}>
             <View>
           <Text style={styles.totalValue}>{screenError ? '—' : money(total)}</Text>
-              <Text style={styles.totalSub}>{items.length} işlem{peopleSummary ? ` · ${peopleSummary}` : ''}</Text>
+              <Text style={styles.totalSub}>{entries.length} işlem{peopleSummary ? ` · ${peopleSummary}` : ''}</Text>
             </View>
             <View style={styles.totalIcon}>
               <Ionicons name="wallet-outline" size={28} color={theme.colors.primary[700]} />
@@ -195,7 +202,18 @@ export default function RoomoraExpenses({ navigation }) {
             action="Harcama Ekle"
             onAction={openCreate}
           />
-        ) : visibleItems.map((item) => (
+        ) : visibleItems.map((item) => item.isPlan ? (
+          <ListRow
+            key={`plan-${item.id}`}
+            icon="calendar-outline"
+            title={getExpenseDisplayTitle(item)}
+            subtitle={`${getTimelineDate(item, 'added').toLocaleDateString(getLocale())} · ${item.installmentCount} ${en ? 'installments' : 'taksit'} × ${money(item.monthlyAmount)}${item.payerName ? ` · ${shortName(item.payerName)} ${en ? 'pays' : 'ödüyor'}` : ''}`}
+            amount={item.amount}
+            badge={en ? 'PLAN' : 'TAKSİT PLANI'}
+            badgeTone="neutral"
+            onPress={() => navigation.navigate('MainTabs', { screen: 'Faturalar' })}
+          />
+        ) : (
           <ListRow
             key={String(item.id)}
             icon={getCategoryIconName(item.key)}
@@ -203,7 +221,7 @@ export default function RoomoraExpenses({ navigation }) {
             subtitleLines={item.receiptUploadedAt ? 2 : 1}
             subtitle={item.receiptUploadedAt
               ? `${getLocale().startsWith('en') ? 'Receipt' : 'Fiş'}: ${getItemDate(item).toLocaleDateString(getLocale())}\n${getLocale().startsWith('en') ? 'Added' : 'Eklendi'}: ${getTimelineDate(item, 'added').toLocaleDateString(getLocale())}`
-              : `${getTimelineDate(item, sortMode).toLocaleDateString(getLocale())}${item.payerName ? ` · ${item.payerName} ödedi` : ''}${beneficiary !== ANYONE ? ` · ${en ? 'Total' : 'Toplam'} ${money(item.amount)}` : ''}`}
+              : `${getTimelineDate(item, sortMode).toLocaleDateString(getLocale())}${item.payerName ? ` · ${shortName(item.payerName)} ödedi` : ''}${beneficiary !== ANYONE ? ` · ${en ? 'Total' : 'Toplam'} ${money(item.amount)}` : ''}`}
             amount={shownAmount(item, beneficiary)}
             onPress={() => navigation.navigate('HarcamaDetayi', {
               expenseId: item.id,

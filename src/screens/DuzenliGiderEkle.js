@@ -143,7 +143,7 @@ export default function DuzenliGiderEkle({ navigation, route }) {
           return Alert.alert('Eksik bilgi', 'Taksitli gider için bir gider adı yazın.');
         }
 
-        await expensesApi.create({
+        const installmentPayload = {
           mode: 'installment',
           tur: displayName,
           category: categoryEnum,
@@ -163,9 +163,31 @@ export default function DuzenliGiderEkle({ navigation, route }) {
           description: descriptionSafe,
           Description: descriptionSafe,
           Aciklama: descriptionSafe,
-        });
+        };
+        try {
+          await expensesApi.create(installmentPayload);
+        } catch (error) {
+          if (error?.response?.status !== 409 || error?.response?.data?.code !== 'duplicatePlan') throw error;
+          // Aynı plan zaten var: kullanıcıya sor, yanlışlıkla ikinci kez eklenmesin
+          const existingTitle = error?.response?.data?.existingTitle || expenseName.trim();
+          const confirmed = await new Promise((resolve) => Alert.alert(
+            'Bu plan zaten var',
+            `Bu evde aynı tutar ve taksit sayısıyla "${existingTitle}" planı kayıtlı. Faturalar > Taksit Planları bölümünden görebilirsin. Yine de yeni bir plan eklensin mi?`,
+            [
+              { text: 'Vazgeç', style: 'cancel', onPress: () => resolve(false) },
+              { text: 'Yine de ekle', style: 'destructive', onPress: () => resolve(true) },
+            ],
+            { cancelable: true, onDismiss: () => resolve(false) }
+          ));
+          if (!confirmed) return;
+          await expensesApi.create({ ...installmentPayload, allowDuplicate: true });
+        }
 
-        Alert.alert('Başarılı', 'Taksitli gider planı oluşturuldu.');
+        const firstDue = new Date(selectedDate.getFullYear(), selectedDate.getMonth(), dueDayNum);
+        Alert.alert(
+          'Taksit planı kaydedildi',
+          `Plan Giderler listesinde ve Faturalar > Taksit Planları bölümünde görünür. İlk taksit ${firstDue.toLocaleDateString(getLocale())} vadesinden 5 gün önce borçlara yansır.`
+        );
       } else if (mode === 'recurring') {
         const monthly = parseMoneyInput(fixedAmount);
         if (!(monthly > 0)) return Alert.alert('Hata', 'Aylık tutar sıfırdan büyük olmalı.');

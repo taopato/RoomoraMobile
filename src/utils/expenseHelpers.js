@@ -311,3 +311,6 @@ export const getUserLedgerStatus = () => ({
 });
 
 export { getCategoryDisplayName, getCategoryIconName, getCategoryColor };
+
+// Liste satırlarında yer dar: "Tarık Çetintürk ödedi" yerine "Tarık ödedi" yazılır, satır kesilmez
+export const shortName = (fullName) => String(fullName || '').trim().split(/\s+/)[0] || '';
