@@ -10,7 +10,7 @@ import { useTheme } from '../shared/theme/ThemeProvider';
 import { money, PageHeader } from '../shared/ui/roomora/CanonicalUI';
 import Toast from '../components/Toast';
 import { toExpenseCategory } from '../constants/ExpenseEnums';
-import { CATEGORY_ID_TO_KEY } from '../utils/expenseClassifier';
+import { CATEGORY_ID_TO_KEY, suggestExpenseCategory } from '../utils/expenseClassifier';
 import { formatMoneyEdit, formatMoneyInput, parseMoneyInput } from '../shared/format/money';
 import { selectParticipant } from '../utils/participantSelection';
 import KeyboardAwareScreen from '../shared/ui/KeyboardAwareScreen';
@@ -73,6 +73,7 @@ export default function AddExpenseScreen({ navigation, route }) {
 
   const [amount, setAmount] = useState('');
   const [categoryKey, setCategoryKey] = useState('');
+  const categoryTouchedRef = useRef(false);
   const [note, setNote] = useState('');
   const [members, setMembers] = useState([]);
   const [payerId, setPayerId] = useState('');
@@ -126,6 +127,7 @@ export default function AddExpenseScreen({ navigation, route }) {
   const selectQuickChoice = (choice) => {
     setSelectedQuickChoiceId(String(choice.id));
     setNote(choice.label);
+    categoryTouchedRef.current = true;
     setCategoryKey(choice.category);
     applyQuickSnapshot(choice.snapshot);
   };
@@ -504,7 +506,14 @@ export default function AddExpenseScreen({ navigation, route }) {
             placeholder="Örn. Ekmek"
             placeholderTextColor={theme.colors.text.disabled}
             value={note}
-            onChangeText={setNote}
+            onChangeText={(value) => {
+              setNote(value);
+              // Kategori seçilmediyse başlıktan öner (ör. "Pizza" → Yemek); seçim yapıldıysa dokunma
+              if (!categoryTouchedRef.current) {
+                const suggested = suggestExpenseCategory(value);
+                if (suggested) setCategoryKey(suggested);
+              }
+            }}
             onFocus={scrollToNoteField}
           />
         </View>
@@ -522,7 +531,7 @@ export default function AddExpenseScreen({ navigation, route }) {
                 <TouchableOpacity
                   key={option.key}
                   style={[styles.chip, active && styles.chipActive]}
-                  onPress={() => { setCategoryKey(option.key); setExpandedSelection(null); }}
+                  onPress={() => { categoryTouchedRef.current = true; setCategoryKey(option.key); setExpandedSelection(null); }}
                   activeOpacity={0.8}
                 >
                   <Text style={[styles.chipText, active && styles.chipTextActive]}>{option.label}</Text>
