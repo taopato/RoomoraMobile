@@ -2,6 +2,7 @@ import React from 'react';
 import { ActivityIndicator, AppState, Linking, Platform, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
 import * as SplashScreen from 'expo-splash-screen';
+import * as Updates from 'expo-updates';
 import BrandMark from '../../components/BrandMark';
 import { Text, TouchableOpacity } from '../i18n';
 import { useTheme } from '../theme/ThemeProvider';
@@ -10,6 +11,27 @@ import { getLocale } from '../i18n/runtime';
 
 const installedVersion = Constants.expoConfig?.version;
 
+function withTimeout(promise, ms) {
+  return Promise.race([promise, new Promise((_, reject) => setTimeout(() => reject(new Error('timeout')), ms))]);
+}
+
+// Yeni bir OTA varsa beklemeden indirip uygulamayı onunla yeniden başlatır.
+// Ağ yoksa ya da yavaşsa uygulama eldeki sürümle açılır; asla kilitlemez.
+async function applyPendingUpdate(onDownloading) {
+  if (__DEV__ || !Updates.isEnabled) return false;
+  try {
+    const result = await withTimeout(Updates.checkForUpdateAsync(), 6000);
+    if (!result?.isAvailable) return false;
+    onDownloading?.();
+    const fetched = await withTimeout(Updates.fetchUpdateAsync(), 25000);
+    if (!fetched?.isNew) return false;
+    await Updates.reloadAsync();
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 export default function RequiredUpdateGate({ children }) {
   const { theme } = useTheme();
   const [status, setStatus] = React.useState(Platform.OS === 'web' ? 'ready' : 'checking');
@@ -17,6 +39,8 @@ export default function RequiredUpdateGate({ children }) {
 
   const check = React.useCallback(async () => {
     if (Platform.OS === 'web') return;
+    const reloaded = await applyPendingUpdate(() => setStatus('updating'));
+    if (reloaded) return;
     const controller = new AbortController();
     const timeout = setTimeout(() => controller.abort(), 8000);
     try {
@@ -48,8 +72,17 @@ export default function RequiredUpdateGate({ children }) {
     if (requiredUpdate) SplashScreen.hideAsync().catch(() => {});
   }, [requiredUpdate]);
 
-  if (status === 'checking') {
-    return <View style={[styles.center, { backgroundColor: theme.colors.background }]}><ActivityIndicator color={theme.colors.primary[700]} /></View>;
+  if (status === 'checking' || status === 'updating') {
+    return (
+      <View style={[styles.center, { backgroundColor: theme.colors.background }]}>
+        <ActivityIndicator color={theme.colors.primary[700]} />
+        {status === 'updating' ? (
+          <Text style={[styles.updating, { color: theme.colors.text.secondary }]}>
+            {getLocale().startsWith('en') ? 'Updating Roomora…' : 'Roomora güncelleniyor…'}
+          </Text>
+        ) : null}
+      </View>
+    );
   }
 
   if (!requiredUpdate) return children;
@@ -85,5 +118,6 @@ const styles = StyleSheet.create({
   button: { minHeight: 52, minWidth: 220, alignItems: 'center', justifyContent: 'center', borderRadius: 8, marginTop: 28 },
   buttonText: { color: '#fff', fontSize: 16, fontWeight: '700' },
   retry: { minHeight: 44, justifyContent: 'center', marginTop: 14 },
+  updating: { fontSize: 15, marginTop: 14 },
   retryText: { fontSize: 14, fontWeight: '600' },
 });
