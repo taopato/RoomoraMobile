@@ -18,7 +18,8 @@ import {
 } from '../../shared/ui/roomora/CanonicalUI';
 import { BILL_KEYS } from '../../utils/expenseClassifier';
 import { getCategoryIconName } from '../../constants/ExpenseEnums';
-import { getExpenseDisplayTitle, getItemDate } from '../../utils/expenseHelpers';
+import { getExpenseDisplayTitle, getItemDate, shortName } from '../../utils/expenseHelpers';
+import { getAddedDate, sortExpensesByTimeline } from '../../utils/expenseTimeline';
 import ScheduledChargeCard from '../../components/ScheduledChargeCard';
 import { expensesApi, ledgerApi, scheduledChargesApi } from '../../services/api';
 import eventBus from '../../shared/events/bus';
@@ -28,6 +29,11 @@ import { getLocale } from '../../shared/i18n/runtime';
 import { parseApiDate } from '../../shared/format/date';
 
 import { TouchableOpacity } from '../../shared/i18n';
+
+const isRecentlyAdded = (item, now) => {
+  const added = getAddedDate(item);
+  return Boolean(added) && now.getTime() - added.getTime() < 24 * 60 * 60 * 1000;
+};
 
 export default function RoomoraBills({ navigation }) {
   const { user } = useAuth();
@@ -40,10 +46,11 @@ export default function RoomoraBills({ navigation }) {
   const [busyCycleId, setBusyCycleId] = useState(null);
   const [installmentStatus, setInstallmentStatus] = useState({});
   const [busyInstallmentId, setBusyInstallmentId] = useState(null);
+  const [showAllBills, setShowAllBills] = useState(false);
   const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
 
   const now = new Date();
-  const bills = useMemo(() => data.expenses
+  const bills = useMemo(() => sortExpensesByTimeline(data.expenses
     .filter((item) => BILL_KEYS.includes(item.key))
     .filter((item) => {
       const raw = item?._raw || {};
@@ -56,8 +63,14 @@ export default function RoomoraBills({ navigation }) {
       dueDate.setHours(23, 59, 59, 999);
       return now >= visibleFrom && now <= dueDate;
     })
-    .filter((item) => filter === 'all' || item.key === filter), [data.expenses, filter]);
-  const total = bills.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+    .filter((item) => filter === 'all' || item.key === filter)), [data.expenses, filter]);
+  // Özet yalnızca bu ayın faturalarını toplar; liste en son eklenen üstte olacak şekilde sıralıdır
+  const monthBills = bills.filter((item) => {
+    const date = getItemDate(item);
+    return date.getFullYear() === now.getFullYear() && date.getMonth() === now.getMonth();
+  });
+  const total = monthBills.reduce((sum, item) => sum + Number(item.amount || 0), 0);
+  const visibleBills = showAllBills ? bills : bills.slice(0, 12);
 
   const openCreate = () => {
     if (!data.houseId) {
@@ -150,14 +163,14 @@ export default function RoomoraBills({ navigation }) {
         <PageHeader title="Faturalar" subtitle={data.houseName} />
 
         <View style={styles.summary}>
-          <Text style={styles.summaryLabel}>TOPLAM FATURA</Text>
+          <Text style={styles.summaryLabel}>BU AY FATURA</Text>
           <Text style={styles.summaryValue}>
             {screenError ? '—' : `₺${Number(total || 0).toLocaleString(getLocale(), { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`}
           </Text>
           <View style={styles.summaryStats}>
             <View>
-              <Text style={styles.statLabel}>Aktif</Text>
-              <Text style={styles.statValue}>{bills.length}</Text>
+              <Text style={styles.statLabel}>Bu ay</Text>
+              <Text style={styles.statValue}>{monthBills.length}</Text>
             </View>
             <View style={styles.statDivider} />
             <View>
@@ -184,6 +197,7 @@ export default function RoomoraBills({ navigation }) {
           <Pill label="Elektrik" active={filter === 'Electricity'} onPress={() => setFilter('Electricity')} />
           <Pill label="Su" active={filter === 'Water'} onPress={() => setFilter('Water')} />
           <Pill label="İnternet" active={filter === 'Internet'} onPress={() => setFilter('Internet')} />
+          <Pill label="Doğalgaz" active={filter === 'Gas'} onPress={() => setFilter('Gas')} />
           <Pill label="Kira" active={filter === 'Rent'} onPress={() => setFilter('Rent')} />
         </ScrollView>
 
@@ -224,7 +238,7 @@ export default function RoomoraBills({ navigation }) {
                   <ListRow
                     icon="calendar-outline"
                     title={getExpenseDisplayTitle(plan)}
-                    subtitle={`${count} taksit · Ayrıntıları göster`}
+                    subtitle={`${count} taksit × ${money(count > 0 ? Math.floor(Number(plan.amount || 0) * 100 / count) / 100 : 0)}${plan.payerName ? ` · ${shortName(plan.payerName)} ödüyor` : ''} · ${expanded ? 'Gizle' : 'Ayrıntılar'}`}
                     amount={plan.amount}
                     onPress={() => togglePlan(plan.id, installments)}
                   />
@@ -268,7 +282,11 @@ export default function RoomoraBills({ navigation }) {
           </>
         )}
 
-        <SectionHeader title="Güncel Faturalar" />
+        <SectionHeader
+          title="Son Eklenen Faturalar"
+          action={bills.length > 12 ? (showAllBills ? 'Daha Az' : 'Tümünü Gör') : undefined}
+          onAction={() => setShowAllBills((value) => !value)}
+        />
         {data.loading ? (
           <LoadingState label="Faturalar yükleniyor..." />
         ) : screenError ? (
@@ -281,12 +299,12 @@ export default function RoomoraBills({ navigation }) {
             action="Fatura Ekle"
             onAction={openCreate}
           />
-        ) : bills.map((item) => (
+        ) : visibleBills.map((item) => (
           <ListRow
             key={String(item.id)}
             icon={getCategoryIconName(item.key)}
             title={getExpenseDisplayTitle(item)}
-            subtitle={`${item?._raw?.odeyenKullaniciAdi || 'Bir ev üyesi'} ödedi · ${getItemDate(item).toLocaleDateString(getLocale())}`}
+            subtitle={`${shortName(item?._raw?.odeyenKullaniciAdi) || 'Bir ev üyesi'} ödedi · ${getItemDate(item).toLocaleDateString(getLocale())}${isRecentlyAdded(item, now) ? ' · Yeni' : ''}`}
             amount={item.amount}
             badge="PAYLAŞILDI"
             badgeTone="success"

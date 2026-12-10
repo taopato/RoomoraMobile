@@ -891,6 +891,23 @@ const EN = {
   'İletişim': 'Contact',
   'Son güncelleme:': 'Last updated:',
   'Sürüm': 'Version',
+  // Bildirim izni, plan ve fatura sıralaması
+  'Telefon bildirimleri kapalı': 'Phone notifications are off',
+  'Ev arkadaşların seni ilgilendiren bir harcama veya fatura eklediğinde haberin olmaz.': 'You will not hear about expenses or bills your housemates add for you.',
+  'Aç': 'Turn on',
+  'Bildirimleri aç': 'Turn on notifications',
+  'BU AY FATURA': 'BILLS THIS MONTH',
+  'Bu ay': 'This month',
+  'Son Eklenen Faturalar': 'Recently Added Bills',
+  'Daha Az': 'Show Less',
+  'TAKSİT PLANI': 'INSTALLMENT PLAN',
+  'Bu plan zaten var': 'This plan already exists',
+  'Yine de ekle': 'Add anyway',
+  'Taksit planı kaydedildi': 'Installment plan saved',
+  'Gizle': 'Hide',
+  'Son 30 günde görüntülenen gider': 'Expenses shown in the last 30 days',
+  'Tüm zamanlarda görüntülenen gider': 'Expenses shown for all time',
+  'Ayrıntılar': 'Details',
 };
 
 const PARTIAL_EN = {

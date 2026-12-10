@@ -93,9 +93,10 @@ export const normalizeExpense = (raw) => {
     key = textToKey(`${raw?.tur ?? ''} ${raw?.note ?? ''} ${typeText}`);
   }
 
-  const isInstallment = /taksit|installment/i.test(raw?.tur || '');
-  const isRecurring = /kira|internet|su|elektrik|doğalgaz|dogalgaz/i.test(raw?.tur || '');
-  const kind = BILL_KEYS.includes(key) || isInstallment || isRecurring ? 'bill' : 'other';
+  // Fatura sayılması kategoriye ve plan yapısına bağlıdır; başlıktaki "su" gibi parçalar
+  // ("Su ekmek", "Sigara su") market alışverişini faturaya çevirmemeli
+  const isPlanned = parentExpenseId != null || Number(installmentCount) > 0 || dueDay != null;
+  const kind = BILL_KEYS.includes(key) || isPlanned ? 'bill' : 'other';
 
   const parseNum = (value) => {
     const parsed = Number(String(value ?? '').replace(',', '.'));

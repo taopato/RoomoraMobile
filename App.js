@@ -22,7 +22,7 @@ import { AuthProvider, useAuth } from './src/context/AuthContext';
 import { LanguageProvider, useLanguage } from './src/context/LanguageContext';
 import MainTabBar from './src/shared/ui/MainTabBar';
 import RequiredUpdateGate from './src/shared/version/RequiredUpdateGate';
-import { refreshInactivityReminder, registerPushNotifications, subscribeToNotificationNavigation } from './src/services/pushNotifications';
+import { ensurePushRegistration, refreshInactivityReminder, subscribeToNotificationNavigation } from './src/services/pushNotifications';
 
 import GirisYap from './src/screens/GirisYap';
 import KayitOl from './src/screens/KayitOl';
@@ -173,7 +173,7 @@ function ThemedNavigator() {
 
   React.useEffect(() => {
     if (!user?.id) return undefined;
-    registerPushNotifications().catch(() => {});
+    ensurePushRegistration({ force: true }).catch(() => {});
     const unsubscribe = subscribeToNotificationNavigation((data) => {
       const route = data?.route;
       if (!route || !navigationRef.current) return;
@@ -184,7 +184,10 @@ function ThemedNavigator() {
       }
     });
     const appState = AppState.addEventListener('change', (state) => {
-      if (state === 'active') refreshInactivityReminder().catch(() => {});
+      if (state !== 'active') return;
+      refreshInactivityReminder().catch(() => {});
+      // Kullanıcı izni sistem ayarlarından sonradan açtıysa veya token yenilendiyse sunucuya bildir
+      ensurePushRegistration().catch(() => {});
     });
     return () => {
       unsubscribe();
