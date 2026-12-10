@@ -22,3 +22,16 @@ export const normalizeParticipants = (raw) => (Array.isArray(raw) ? raw : [])
     amount: Number(part?.amount ?? part?.Amount ?? 0),
   }))
   .filter((part) => Number.isFinite(part.userId) && part.userId > 0 && part.amount > 0);
+
+// Kişisel harcama: tek katılımcı ve o kişi aynı zamanda ödeyen (kimseye borç doğurmaz)
+export const isPersonalExpense = (expense) => {
+  if (expense?.isPlan) return false;
+  const parts = expense?.participants || [];
+  return parts.length === 1 && Number(parts[0].userId) === Number(expense?.payerId);
+};
+
+// Tek kişilik: tek bir kişi için girilmiş kayıt (ör. birine alınan sigara ya da kendi harcaman)
+export const isSingleParticipantExpense = (expense) => !expense?.isPlan && (expense?.participants || []).length === 1;
+
+export const matchesScope = (expense, scope = 'all') => scope === 'all'
+  || (scope === 'single' ? isSingleParticipantExpense(expense) : !isSingleParticipantExpense(expense));

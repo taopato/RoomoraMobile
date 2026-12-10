@@ -19,7 +19,7 @@ import {
 import { getCategoryDisplayName, getCategoryIconName } from '../../constants/ExpenseEnums';
 import { getExpenseDisplayTitle, getItemDate, shortName } from '../../utils/expenseHelpers';
 import { buildExpenseFeed, getTimelineDate, sortExpensesByTimeline } from '../../utils/expenseTimeline';
-import { ANYONE, matchesPeople, shownAmount } from '../../utils/expensePeopleFilter';
+import { ANYONE, matchesPeople, matchesScope, shownAmount } from '../../utils/expensePeopleFilter';
 import { houseApi } from '../../services/api';
 
 import { Text, TextInput } from '../../shared/i18n';
@@ -43,6 +43,7 @@ export default function RoomoraExpenses({ navigation }) {
   const screenError = data.errors?.expenses;
   const [filter, setFilter] = useState('all');
   const [period, setPeriod] = useState('month');
+  const [scope, setScope] = useState('all');
   const [sortMode, setSortMode] = useState('added');
   const [search, setSearch] = useState('');
   const [visibleCount, setVisibleCount] = useState(10);
@@ -83,7 +84,7 @@ export default function RoomoraExpenses({ navigation }) {
   const peopleActive = payer !== ANYONE || beneficiary !== ANYONE;
   const activeFilterCount = Number(filter !== 'all') + Number(peopleActive && payer !== ANYONE)
     + Number(beneficiary !== ANYONE) + Number(period !== (isTrip ? 'all' : 'month'))
-    + Number(sortMode !== 'added');
+    + Number(sortMode !== 'added') + Number(scope !== 'all');
 
   useEffect(() => {
     setFilter('all');
@@ -120,8 +121,9 @@ export default function RoomoraExpenses({ navigation }) {
     return matchesFilter
       && matchesPeriod
       && (item.isPlan || matchesPeople(item, payer, beneficiary))
+      && matchesScope(item, scope)
       && haystack.includes(search.trim().toLocaleLowerCase('tr-TR'));
-  }), sortMode), [feed, filter, period, search, sortMode, payer, beneficiary]);
+  }), sortMode), [feed, filter, period, search, sortMode, payer, beneficiary, scope]);
   const visibleItems = items.slice(0, visibleCount);
 
   // Taksit planının toplamı katılmaz; her ay paylaşılan taksit zaten ayrı satırdır
@@ -181,7 +183,7 @@ export default function RoomoraExpenses({ navigation }) {
         </View>
         <Text style={styles.filterSummary} numberOfLines={1}>
           {filters.find((entry) => entry.key === filter)?.label || 'Tümü'} · {period === 'month' ? 'Bu ay' : period === '30days' ? 'Son 30 gün' : 'Tüm zamanlar'}
-          {peopleActive ? ` · ${peopleSummary}` : ''} · {sortMode === 'added' ? 'Eklenme tarihi' : 'Harcama tarihi'}
+          {peopleActive ? ` · ${peopleSummary}` : ''}{scope !== 'all' ? ` · ${scope === 'single' ? 'Tek kişilik' : 'Ortak'}` : ''} · {sortMode === 'added' ? 'Eklenme tarihi' : 'Harcama tarihi'}
         </Text>
 
         <SectionHeader
@@ -261,6 +263,12 @@ export default function RoomoraExpenses({ navigation }) {
                   </View>
                 </View>
               ))) : null}
+              <Text style={styles.filterLabel}>Tür</Text>
+              <View style={styles.filterOptions}>
+                {[['all', 'Hepsi'], ['shared', 'Ortak'], ['single', 'Tek kişilik']].map(([value, label]) => (
+                  <Pill key={value} label={label} active={scope === value} onPress={() => { setScope(value); setVisibleCount(10); }} />
+                ))}
+              </View>
               <Text style={styles.filterLabel}>Dönem</Text>
               <View style={styles.filterOptions}>
                 {[['month', 'Bu Ay'], ['30days', 'Son 30 Gün'], ['all', 'Tüm Zamanlar']].map(([value, label]) => (
@@ -274,7 +282,7 @@ export default function RoomoraExpenses({ navigation }) {
               </View>
             </ScrollView>
             <View style={[styles.modalFooter, { paddingBottom: Math.max(insets.bottom, 12) }]}>
-              <TouchableOpacity onPress={() => { setFilter('all'); setPayer(ANYONE); setBeneficiary(ANYONE); setPeriod(isTrip ? 'all' : 'month'); setSortMode('added'); }}>
+              <TouchableOpacity onPress={() => { setFilter('all'); setPayer(ANYONE); setBeneficiary(ANYONE); setPeriod(isTrip ? 'all' : 'month'); setSortMode('added'); setScope('all'); }}>
                 <Text style={styles.resetText}>Sıfırla</Text>
               </TouchableOpacity>
               <TouchableOpacity style={styles.applyButton} onPress={() => setFiltersOpen(false)}>

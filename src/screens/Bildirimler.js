@@ -5,8 +5,9 @@ import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../shared/theme/ThemeProvider';
 import { useAuth } from '../context/AuthContext';
-import { paymentsApi } from '../services/api';
-import { PageHeader } from '../shared/ui/roomora/CanonicalUI';
+import { notificationsApi, paymentsApi } from '../services/api';
+import { PageHeader, SectionHeader } from '../shared/ui/roomora/CanonicalUI';
+import { parseApiDate } from '../shared/format/date';
 
 import { Text } from '../shared/i18n';
 import { getLocale } from '../shared/i18n/runtime';
@@ -21,6 +22,24 @@ const formatCurrency = (amount) =>
     maximumFractionDigits: 2,
   }).format(Number(amount || 0));
 
+const CATEGORY_ICON = { payment: 'card-outline', bill: 'receipt-outline', group: 'people-outline' };
+
+const timeLabel = (value) => {
+  const date = parseApiDate(value);
+  if (Number.isNaN(date.getTime())) return '';
+  const diffMinutes = Math.round((Date.now() - date.getTime()) / 60000);
+  const en = getLocale().startsWith('en');
+  if (diffMinutes < 1) return en ? 'just now' : 'şimdi';
+  if (diffMinutes < 60) return en ? `${diffMinutes} min ago` : `${diffMinutes} dk önce`;
+  const diffHours = Math.round(diffMinutes / 60);
+  if (diffHours < 24) return en ? `${diffHours} h ago` : `${diffHours} sa önce`;
+  return date.toLocaleDateString(getLocale(), { day: 'numeric', month: 'short' });
+};
+
+const parseData = (json) => {
+  try { return json ? JSON.parse(json) : {}; } catch { return {}; }
+};
+
 export default function Bildirimler({ navigation }) {
   const { theme } = useTheme();
   const { user } = useAuth();
@@ -30,26 +49,43 @@ export default function Bildirimler({ navigation }) {
   const [loading, setLoading] = useState(true);
   const [refreshing, setRefreshing] = useState(false);
   const [items, setItems] = useState([]);
+  const [activity, setActivity] = useState([]);
 
   const load = useCallback(async (opts = { silent: false }) => {
     if (!user?.id) {
       setItems([]);
+      setActivity([]);
       setLoading(false);
       return;
     }
     if (!opts.silent) setLoading(true);
+    const [pendingResult, activityResult] = await Promise.allSettled([
+      paymentsApi.getPendingPayments(Number(user.id)),
+      notificationsApi.mine(Number(user.defaultHouseId) || undefined),
+    ]);
     try {
-      const res = await paymentsApi.getPendingPayments(Number(user.id));
-      const raw = res?.data?.data ?? res?.data ?? [];
-      const list = Array.isArray(raw) ? raw : [];
-      setItems(list);
-    } catch {
-      setItems([]);
+      const raw = pendingResult.status === 'fulfilled' ? (pendingResult.value?.data?.data ?? pendingResult.value?.data ?? []) : [];
+      setItems(Array.isArray(raw) ? raw : []);
+      const feed = activityResult.status === 'fulfilled' ? activityResult.value?.data?.items : null;
+      const list = Array.isArray(feed) ? feed : [];
+      setActivity(list);
+      // Ekran açıldığında tüm hareketler okunmuş sayılır
+      if (list.some((entry) => !entry.isRead)) notificationsApi.markAllRead().catch(() => {});
     } finally {
       setLoading(false);
       setRefreshing(false);
     }
-  }, [user?.id]);
+  }, [user?.id, user?.defaultHouseId]);
+
+  const openActivity = (entry) => {
+    const data = parseData(entry.dataJson);
+    const route = data?.route;
+    if (!route) return;
+    if (route === 'Faturalar') navigation.navigate('MainTabs', { screen: 'Faturalar' });
+    else if (route === 'MainTabs') navigation.navigate('MainTabs');
+    else if (route !== 'Bildirimler') navigation.navigate(route, data);
+  };
+  const en = getLocale().startsWith('en');
 
   useFocusEffect(
     useCallback(() => {
@@ -78,39 +114,60 @@ export default function Bildirimler({ navigation }) {
         refreshControl={<RefreshControl refreshing={refreshing} onRefresh={onRefresh} colors={[theme.colors.primary[500]]} />}
       >
         <PageHeader title="Bildirimler" onBack={() => navigation.goBack()} />
-        <Text style={styles.subtitle}>Onay bekleyen ödemeler ve hatırlatmalar burada listelenir.</Text>
+        <Text style={styles.subtitle}>Onay bekleyen ödemeler ve evdeki son hareketler burada listelenir.</Text>
 
-        {items.length === 0 ? (
+        {items.length === 0 && activity.length === 0 ? (
           <View style={styles.emptyCard}>
             <View style={[styles.emptyIconWrap, { backgroundColor: theme.colors.primary[50] }]}>
               <Ionicons name="notifications-outline" size={30} color={theme.colors.primary[600]} />
             </View>
             <Text style={styles.emptyTitle}>Henüz bildirim yok</Text>
-            <Text style={styles.emptyDesc}>Onay bekleyen bir ödeme olduğunda burada göreceksin.</Text>
+            <Text style={styles.emptyDesc}>Biri seni ilgilendiren bir harcama eklediğinde veya ödeme bildirdiğinde burada göreceksin.</Text>
           </View>
-        ) : (
-          items.map((item, index) => (
-            <TouchableOpacity
-              key={item.id ?? index}
-              style={styles.row}
-              activeOpacity={0.86}
-              onPress={() => navigation.navigate('BekleyenOdemeler', { userId: user?.id })}
-            >
-              <View style={[styles.rowIcon, { backgroundColor: theme.colors.warning[50] }]}>
-                <Ionicons name="time-outline" size={20} color={theme.colors.warning[700]} />
-              </View>
-              <View style={styles.rowBody}>
-                <Text style={styles.rowTitle} numberOfLines={1}>
-                  {item.title || item.description || 'Onay bekleyen ödeme'}
-                </Text>
-                <Text style={styles.rowDesc} numberOfLines={1}>
-                  {formatCurrency(item.amount ?? item.tutar)}
-                </Text>
-              </View>
-              <Ionicons name="chevron-forward" size={18} color={theme.colors.neutral[400]} />
-            </TouchableOpacity>
-          ))
-        )}
+        ) : null}
+
+        {items.length > 0 && <SectionHeader title="Onay Bekleyenler" />}
+        {items.map((item, index) => (
+          <TouchableOpacity
+            key={item.id ?? index}
+            style={styles.row}
+            activeOpacity={0.86}
+            onPress={() => navigation.navigate('BekleyenOdemeler', { userId: user?.id })}
+          >
+            <View style={[styles.rowIcon, { backgroundColor: theme.colors.warning[50] }]}>
+              <Ionicons name="time-outline" size={20} color={theme.colors.warning[700]} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={styles.rowTitle} numberOfLines={1}>
+                {item.title || item.description || 'Onay bekleyen ödeme'}
+              </Text>
+              <Text style={styles.rowDesc} numberOfLines={1}>
+                {formatCurrency(item.amount ?? item.tutar)}
+              </Text>
+            </View>
+            <Ionicons name="chevron-forward" size={18} color={theme.colors.neutral[400]} />
+          </TouchableOpacity>
+        ))}
+
+        {activity.length > 0 && <SectionHeader title="Son Hareketler" />}
+        {activity.map((entry) => (
+          <TouchableOpacity
+            key={String(entry.id)}
+            style={[styles.row, !entry.isRead && styles.rowUnread]}
+            activeOpacity={0.86}
+            onPress={() => openActivity(entry)}
+          >
+            <View style={[styles.rowIcon, { backgroundColor: theme.colors.primary[50] }]}>
+              <Ionicons name={CATEGORY_ICON[entry.category] || 'notifications-outline'} size={20} color={theme.colors.primary[700]} />
+            </View>
+            <View style={styles.rowBody}>
+              <Text style={styles.rowTitle} numberOfLines={1}>{en ? entry.titleEn || entry.title : entry.title}</Text>
+              <Text style={styles.rowDesc} numberOfLines={2}>{en ? entry.bodyEn || entry.body : entry.body}</Text>
+              <Text style={styles.rowTime}>{timeLabel(entry.createdAt)}</Text>
+            </View>
+            {!entry.isRead && <View style={[styles.unreadDot, { backgroundColor: theme.colors.primary[600] }]} />}
+          </TouchableOpacity>
+        ))}
       </ScrollView>
     </View>
   );
@@ -144,6 +201,9 @@ const makeStyles = (theme) =>
     rowBody: { flex: 1 },
     rowTitle: { fontSize: 15, fontWeight: '700', color: theme.colors.text.primary, marginBottom: 2 },
     rowDesc: { fontSize: 13, color: theme.colors.text.secondary },
+    rowTime: { fontSize: 11, color: theme.colors.text.secondary, marginTop: 4 },
+    rowUnread: { borderColor: theme.colors.primary[200] },
+    unreadDot: { width: 8, height: 8, borderRadius: 4, marginLeft: 8 },
     emptyCard: {
       alignItems: 'center',
       justifyContent: 'center',
