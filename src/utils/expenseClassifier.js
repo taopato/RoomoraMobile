@@ -166,3 +166,15 @@ export const nowYm = () => {
   const date = new Date();
   return `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, '0')}`;
 };
+
+// Harcama başlığından kategori önerisi (yalnızca kullanıcı henüz kategori seçmediyse kullanılır)
+const FOOD_PATTERN = /(yemek|pizza|burger|döner|doner|kebap|lahmacun|pide|tatlı|tatli|kahve|çay|cay|restoran|cafe|kafe|simit|börek|borek|tost|kestane|sipariş|siparis|yemeksepeti|getir yemek)/i;
+const MARKET_PATTERN = /(market|bakkal|migros|a101|bim|şok|sok market|carrefour|file market|manav|kasap|fırın|firin|ekmek|süt|sut|yumurta|deterjan|temizlik|tuvalet kağıdı|alışveriş|alisveris)/i;
+
+export const suggestExpenseCategory = (title = '') => {
+  const value = String(title || '').trim();
+  if (!value) return null;
+  if (FOOD_PATTERN.test(value)) return 'Food';
+  if (MARKET_PATTERN.test(value)) return 'Market';
+  return null;
+};

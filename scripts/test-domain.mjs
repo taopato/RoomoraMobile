@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { suggestExpenseCategory } from '../src/utils/expenseClassifier.js';
 import { getPendingReceipts } from '../src/utils/receiptDrafts.js';
 import { buildMonthlyBillChecklist } from '../src/utils/monthlyBillChecklist.js';
 import { normalizeExpense as normalizeForChecklist } from '../src/utils/expenseClassifier.js';
@@ -362,5 +363,11 @@ assert.equal(peopleExpenses[2].participants.length, 2);
   ];
   assert.deepEqual(getPendingReceipts(receipts, 38, now).map((item) => item.id), [1]);
 }
+
+assert.equal(suggestExpenseCategory('Pizza'), 'Food');
+assert.equal(suggestExpenseCategory('Yemek+tatlı+kestane'), 'Food');
+assert.equal(suggestExpenseCategory('Migros alışverişi'), 'Market');
+assert.equal(suggestExpenseCategory('Sigara'), null);
+assert.equal(suggestExpenseCategory(''), null);
 
 console.log('Roomora domain tests passed.');
