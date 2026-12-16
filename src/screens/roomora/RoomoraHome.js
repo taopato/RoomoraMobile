@@ -155,6 +155,19 @@ export default function RoomoraHome({ navigation }) {
               />
             </View>
 
+            {!isTrip ? (
+              <View style={styles.mealPlanRow}>
+                <ListRow
+                  icon="restaurant-outline"
+                  title="Haftalık Menü"
+                  subtitle="Yemek planı, market listesi ve fiyatlar"
+                  badge="YENİ"
+                  badgeTone="info"
+                  onPress={() => requireHouse('YemekPlani')}
+                />
+              </View>
+            ) : null}
+
             <SectionHeader
               title="Son İşlemler"
               action="Tümünü Gör"
@@ -202,6 +215,7 @@ const makeStyles = (theme, insets) => StyleSheet.create({
     paddingHorizontal: 18,
     paddingBottom: 32,
   },
+  mealPlanRow: { marginTop: 12 },
   actionGrid: {
     flexDirection: 'row',
     gap: 12,

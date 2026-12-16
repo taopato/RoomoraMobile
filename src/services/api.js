@@ -448,6 +448,24 @@ export const houseNotesApi = {
   deleteSection: (sectionId) => api.delete(`/HouseNotes/sections/${sectionId}`),
 };
 
+// ---------------- Haftalık yemek planı ----------------
+export const mealPlansApi = {
+  options: () => api.get('/MealPlans/options'),
+  getPreferences: () => api.get('/MealPlans/preferences'),
+  savePreferences: (preferences) => api.put('/MealPlans/preferences', preferences),
+  houseMembers: (houseId) => api.get(`/MealPlans/house/${houseId}/members`),
+  branches: (latitude, longitude, distanceKm) =>
+    api.get('/MealPlans/branches', { params: { latitude, longitude, distanceKm } }),
+  // Plan üretmek ve fiyatları çekmek birkaç saniye sürebilir.
+  generate: (request) => api.post('/MealPlans/generate', request, { timeout: 60000 }),
+  save: (request) => api.post('/MealPlans', request, { timeout: 60000 }),
+  week: (houseId, weekStart) => api.get('/MealPlans/week', { params: { houseId, weekStart } }),
+  get: (id) => api.get(`/MealPlans/${id}`),
+  remove: (id) => api.delete(`/MealPlans/${id}`),
+  setCook: (id, slotKey, userId) => api.put(`/MealPlans/${id}/cook`, { slotKey, userId }),
+  exportToNotes: (id) => api.post(`/MealPlans/${id}/notes`),
+};
+
 
 // ---------------- CHARGES (Planlı Giderler) - Kaldırıldı, sadece Expenses API kullanılacak ----------------
 // chargesApi kaldırıldı - sadece expensesApi kullanılacak
