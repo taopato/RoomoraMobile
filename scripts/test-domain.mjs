@@ -28,6 +28,22 @@ import { getContainedImageMetrics, getContainedOverlayStyle } from '../src/utils
 import { selectParticipant } from '../src/utils/participantSelection.js';
 import { attachReceiptDates, buildExpenseFeed, getAddedDate, getTimelineDate, sortExpensesByTimeline } from '../src/utils/expenseTimeline.js';
 import { normalizeExpense } from '../src/utils/expenseClassifier.js';
+import {
+  applyPreset,
+  buildLocks,
+  countMeals,
+  DAY_PRESETS,
+  defaultPreferences,
+  LEFTOVER,
+  mergeWeek,
+  mondayOf,
+  PROVINCES,
+  scaleAmount,
+  searchProvinces,
+  shoppingListText,
+  toggleMeal,
+  weekRangeLabel,
+} from '../src/utils/mealPlan.js';
 import { deduplicateMonthlyPlans, getInstallmentPlans } from '../src/utils/expenseHelpers.js';
 import { getReadableReceiptItemName, getReceiptStoreName, getReceiptTitle } from '../src/utils/receiptPresentation.js';
 import { allocateShareUnits, hasCustomShareUnits, normalizeShareUnits, shareUnitsSummary } from '../src/utils/shareUnits.js';
@@ -389,6 +405,87 @@ assert.equal(buildMissingBillReminderText([], 'aralık'), null);
   assert.equal(summary.remaining, 1666.67 + 333.33 - 333.33 + 0);
   assert.equal(summary.myRemaining, 666.68);
   assert.equal(summary.openCount, 3);
+}
+
+// Haftalık menü: tarih, öğün ızgarası, kilitler, birleştirme, liste ve porsiyon
+{
+  assert.equal(mondayOf(new Date(2026, 11, 16)), '2026-12-14');
+  assert.equal(mondayOf(new Date(2026, 11, 20)), '2026-12-14');
+  assert.equal(mondayOf(new Date(2026, 11, 21)), '2026-12-21');
+  assert.equal(mondayOf(new Date(2026, 11, 30), 1), '2027-01-04');
+  assert.equal(weekRangeLabel('2026-12-14', 'tr-TR'), '14–20 Ara');
+  assert.match(weekRangeLabel('2026-12-28', 'tr-TR'), /^28 Ara – 3 Oca$/);
+
+  let days = applyPreset(DAY_PRESETS[0]);
+  assert.equal(countMeals(days), 5);
+  days = toggleMeal(days, 2, 'ogle');
+  assert.deepEqual(days.find((entry) => entry.day === 2).meals, ['ogle', 'aksam']);
+  days = toggleMeal(toggleMeal(days, 4, 'aksam'), 6, 'kahvalti');
+  assert.deepEqual(days.map((entry) => entry.day), [0, 1, 2, 3, 6]);
+  assert.equal(countMeals(days), 6);
+  assert.equal(countMeals(defaultPreferences().days), 5);
+
+  const slots = [
+    { key: '0-aksam', day: 0, meal: 'aksam', recipeId: 'kuru-fasulye', sideId: 'pilav', leftover: false, cookUserId: 2 },
+    { key: '1-ogle', day: 1, meal: 'ogle', recipeId: 'kuru-fasulye', leftover: true },
+    { key: '1-aksam', day: 1, meal: 'aksam', recipeId: 'tavuk-sote', leftover: false },
+  ];
+  assert.deepEqual(buildLocks(slots), { '0-aksam': 'kuru-fasulye', '1-ogle': LEFTOVER, '1-aksam': 'tavuk-sote' });
+  assert.deepEqual(buildLocks(slots, '1-aksam'), { '0-aksam': 'kuru-fasulye', '1-ogle': LEFTOVER });
+
+  const recipes = {
+    'kuru-fasulye': { id: 'kuru-fasulye', name: 'Kuru fasulye' },
+    pilav: { id: 'pilav', name: 'Pirinç pilavı' },
+    'tavuk-sote': { id: 'tavuk-sote', name: 'Tavuk sote' },
+    menemen: { id: 'menemen', name: 'Menemen' },
+  };
+  const house = { id: 10, participants: [{ userId: 2, name: 'Ali Kaya' }], plan: { servings: 3, slots: slots.slice(0, 2), recipes } };
+  const personal = { id: 11, participants: [{ userId: 1, name: 'Ben' }], plan: { servings: 1, slots: [slots[2], { key: '0-kahvalti', day: 0, meal: 'kahvalti', recipeId: 'menemen' }], recipes } };
+  const week = mergeWeek(personal, house, true);
+  assert.deepEqual(week.map((group) => group.name), ['Pazartesi', 'Salı']);
+  assert.deepEqual(week[0].meals.map((row) => `${row.meal}:${row.source}`), ['kahvalti:personal', 'aksam:house']);
+  assert.equal(week[0].meals[1].side.name, 'Pirinç pilavı');
+  assert.equal(week[0].meals[1].cookName, 'Ali Kaya');
+  assert.equal(week[0].meals[1].servings, 3);
+  assert.equal(week[1].meals[0].leftover, true);
+  assert.equal(mergeWeek(personal, house, false).flatMap((group) => group.meals).some((row) => row.source === 'house'), false);
+  assert.deepEqual(mergeWeek(null, null, true), []);
+
+  const plan = {
+    shopping: [
+      { ingredientId: 'fasulye', name: 'Kuru fasulye', aisle: 'Bakliyat', buy: '1 kg', staple: false },
+      { ingredientId: 'pirinc', name: 'Pirinç', aisle: 'Bakliyat', buy: '1 kg', staple: false },
+      { ingredientId: 'tavuk', name: 'Tavuk göğsü', aisle: 'Et ve tavuk', buy: '500 g', staple: false },
+      { ingredientId: 'tuz', name: 'Tuz', aisle: 'Temel', buy: '', staple: true },
+    ],
+    bestSplit: { assignment: { tavuk: 'migros' } },
+    bestMarket: { label: 'BİM' },
+    estimatedTotal: 412.6,
+  };
+  const text = shoppingListText(plan, 'Menü');
+  assert.equal(text.split('\n').filter((line) => line.startsWith('— ')).length, 2);
+  assert.match(text, /• Tavuk göğsü: 500 g \(Migros\)/);
+  assert.match(text, /Evde yoksa: Tuz/);
+  assert.match(text, /Tahmini toplam: 413 TL \(BİM\)/);
+  assert.doesNotMatch(text, /• Tuz/);
+
+  assert.equal(scaleAmount({ grams: 120, amount: '120 g' }, 1), '120 g');
+  assert.equal(scaleAmount({ grams: 120, amount: '120 g' }, 3), '360 g');
+  assert.equal(scaleAmount({ grams: 400, amount: '400 g' }, 3), '1,2 kg');
+  assert.equal(scaleAmount({ grams: 250, amount: '250 ml' }, 4), '1 L');
+  assert.equal(scaleAmount({ grams: 50, amount: '1 adet' }, 2), '2 adet');
+  assert.equal(scaleAmount({ amount: 'bir tutam' }, 4), 'bir tutam');
+  assert.equal(scaleAmount({ grams: 30, amount: '30 g', gramsPerUnit: 55 }, 3), '1,5 adet');
+  assert.equal(scaleAmount({ grams: 30, amount: '30 g', gramsPerUnit: 55 }, 1), '30 g');
+  assert.equal(scaleAmount({ grams: 10, amount: '10 g', gramsPerUnit: 55 }, 2), '20 g');
+  assert.equal(scaleAmount({ grams: 55, amount: '1 adet', gramsPerUnit: 55 }, 4), '4 adet');
+
+  assert.equal(PROVINCES.length, 81);
+  assert.equal(new Set(PROVINCES.map((item) => item.name)).size, 81);
+  assert.ok(PROVINCES.every((item) => item.latitude > 35.8 && item.latitude < 42.2 && item.longitude > 25.6 && item.longitude < 44.9));
+  assert.deepEqual(searchProvinces('izm').map((item) => item.name), ['İzmir']);
+  assert.ok(searchProvinces('ISTANBUL').length === 0 || searchProvinces('İSTANBUL')[0].name === 'İstanbul');
+  assert.equal(searchProvinces('').length, 81);
 }
 
 console.log('Roomora domain tests passed.');

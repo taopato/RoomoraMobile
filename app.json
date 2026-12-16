@@ -38,7 +38,8 @@
       "infoPlist": {
         "ITSAppUsesNonExemptEncryption": false,
         "NSCameraUsageDescription": "Fiş taramak ve profil fotoğrafı çekmek için kameraya erişim gerekir.",
-        "NSPhotoLibraryUsageDescription": "Fiş veya profil fotoğrafı seçebilmek için galeriye erişim gerekir."
+        "NSPhotoLibraryUsageDescription": "Fiş veya profil fotoğrafı seçebilmek için galeriye erişim gerekir.",
+        "NSLocationWhenInUseUsageDescription": "Haftalık menünün market fiyatlarını yakınındaki marketlere göre hesaplamak için konumun kullanılır."
       }
     },
     "android": {
@@ -60,6 +61,16 @@
       "eas": {
         "projectId": "8fe79228-2598-461f-ba30-83843385bbc7"
       }
-    }
+    },
+    "plugins": [
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Haftalık menünün market fiyatlarını yakınındaki marketlere göre hesaplamak için konumun kullanılır.",
+          "isIosBackgroundLocationEnabled": false,
+          "isAndroidBackgroundLocationEnabled": false
+        }
+      ]
+    ]
   }
 }

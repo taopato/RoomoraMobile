@@ -60,6 +60,10 @@ import HarcamaOzeti from './src/screens/HarcamaOzeti';
 import FisDetayi from './src/screens/FisDetayi';
 import FisGecmisi from './src/screens/FisGecmisi';
 import EvNotlari from './src/screens/EvNotlari';
+import YemekPlani from './src/screens/YemekPlani';
+import YemekPlaniSihirbazi from './src/screens/YemekPlaniSihirbazi';
+import YemekPlaniSonuc from './src/screens/YemekPlaniSonuc';
+import TarifDetayi from './src/screens/TarifDetayi';
 import Bildirimler from './src/screens/Bildirimler';
 import HesabiSil from './src/screens/HesabiSil';
 import DilAyarlari from './src/screens/DilAyarlari';
@@ -282,6 +286,10 @@ function ThemedNavigator() {
               options={{ headerShown: false }}
             />
             <Stack.Screen name="FaturaDetayi" component={FaturaDetayi} options={{ headerShown: false }} />
+            <Stack.Screen name="YemekPlani" component={YemekPlani} options={{ title: '', headerShown: false }} />
+            <Stack.Screen name="YemekPlaniSihirbazi" component={YemekPlaniSihirbazi} options={{ title: '', headerShown: false }} />
+            <Stack.Screen name="YemekPlaniSonuc" component={YemekPlaniSonuc} options={{ title: '', headerShown: false }} />
+            <Stack.Screen name="TarifDetayi" component={TarifDetayi} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="BillDetail" component={FaturaDetayi} options={{ headerShown: false }} />
             <Stack.Screen name="OdemeEkle" component={PaymentReportScreen} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="DuzenliGiderEkle" component={DuzenliGiderEkle} options={{ title: '', headerShown: false }} />
