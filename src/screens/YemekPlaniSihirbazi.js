@@ -1,7 +1,9 @@
-import React, { useEffect, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { ActivityIndicator, ScrollView, StyleSheet, Switch, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
+import { useFocusEffect } from '@react-navigation/native';
+import TasteEditor from '../components/TasteEditor';
 import { useAuth } from '../context/AuthContext';
 import { mealPlansApi } from '../services/api';
 import { useTheme } from '../shared/theme/ThemeProvider';
@@ -9,7 +11,6 @@ import { ErrorState, LoadingState, PageHeader, Pill, PrimaryButton } from '../sh
 import { Alert, Text, TextInput, TouchableOpacity } from '../shared/i18n';
 import { canGeocodeText, canUseDeviceLocation, geocodePlace, getCurrentLocation } from '../shared/location/deviceLocation';
 import {
-  ALLERGEN_LABELS,
   applyPreset,
   countMeals,
   DAY_PRESETS,
@@ -22,6 +23,8 @@ import {
   EQUIPMENT_OPTIONS,
   FOCUS_OPTIONS,
   hasMeal,
+  hasTasteProfile,
+  tasteSummary,
   MEAL_LABELS,
   MEALS,
   MINUTE_OPTIONS,
@@ -34,12 +37,12 @@ import {
 } from '../utils/mealPlan';
 
 const STEPS = [
-  { title: 'Kimin için?', subtitle: 'Kişisel plan ya da ev arkadaşlarınla ortak menü' },
-  { title: 'Hangi günler?', subtitle: 'Yemek yapacağın gün ve öğünleri seç' },
-  { title: 'Nasıl yemekler?', subtitle: 'Tarzını ve ağırlığı seç' },
-  { title: 'Süre ve bütçe', subtitle: 'Mutfakta ne kadar vakit ve para ayırabilirsin?' },
-  { title: 'Sevmediklerin', subtitle: 'Bunları içeren yemekler önerilmez' },
-  { title: 'Market ve konum', subtitle: 'Fiyatları yakınındaki marketlere göre hesaplayalım' },
+  { id: 'who', title: 'Kimin için?', subtitle: 'Kişisel plan ya da ev arkadaşlarınla ortak menü' },
+  { id: 'days', title: 'Hangi günler?', subtitle: 'Yemek yapacağın gün ve öğünleri seç' },
+  { id: 'style', title: 'Nasıl yemekler?', subtitle: 'Tarzını ve ağırlığı seç' },
+  { id: 'time', title: 'Süre ve bütçe', subtitle: 'Mutfakta ne kadar vakit ve para ayırabilirsin?' },
+  { id: 'taste', title: 'Damak zevkin', subtitle: 'Bir kez seç; kaydedilir, bir daha sormayız' },
+  { id: 'market', title: 'Market ve konum', subtitle: 'Fiyatları yakınındaki marketlere göre hesaplayalım' },
 ];
 
 const toggleIn = (list, value) => (list.includes(value) ? list.filter((item) => item !== value) : [...list, value]);
@@ -64,13 +67,16 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
   const [servings, setServings] = useState(1);
   const [servingsTouched, setServingsTouched] = useState(false);
   const [budgetText, setBudgetText] = useState('');
-  const [ingredientQuery, setIngredientQuery] = useState('');
   const [placeText, setPlaceText] = useState('');
   const [provinceQuery, setProvinceQuery] = useState('');
   const [showProvinces, setShowProvinces] = useState(false);
   const [locating, setLocating] = useState(false);
   const [branches, setBranches] = useState([]);
   const [generating, setGenerating] = useState(false);
+  // Tercihler daha önce kaydedildiyse "Damak zevkin" adımı atlanır; özet ve "Düzenle" gösterilir.
+  const [tasteKnown, setTasteKnown] = useState(false);
+  const loadedOnce = useRef(false);
+  const steps = useMemo(() => (tasteKnown ? STEPS.filter((item) => item.id !== 'taste') : STEPS), [tasteKnown]);
 
   const load = async () => {
     setLoading(true);
@@ -84,6 +90,7 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
       setOptions(optionsResponse.data);
       const stored = { ...defaultPreferences(), ...(prefsResponse.data?.preferences || {}) };
       setPrefs(stored);
+      setTasteKnown(hasTasteProfile(stored));
       setBudgetText(stored.weeklyBudget ? String(Math.round(stored.weeklyBudget)) : '');
       const list = Array.isArray(membersResponse.data) ? membersResponse.data : [];
       setMembers(list);
@@ -97,6 +104,28 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
   };
 
   useEffect(() => { load(); }, []); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // "Yemek tercihlerim" ekranından dönünce yalnız damak zevki alanlarını tazele (sihirbazdaki diğer seçimler kalır).
+  useFocusEffect(useCallback(() => {
+    if (!loadedOnce.current) {
+      loadedOnce.current = true;
+      return;
+    }
+    mealPlansApi.getPreferences().then((response) => {
+      const fresh = response.data?.preferences;
+      if (!fresh) return;
+      setPrefs((current) => ({
+        ...current,
+        favoriteProteins: fresh.favoriteProteins || [],
+        favoriteBases: fresh.favoriteBases || [],
+        dislikedIngredientIds: fresh.dislikedIngredientIds || [],
+        allergens: fresh.allergens || [],
+        diet: fresh.diet || current.diet,
+        likedRecipeIds: fresh.likedRecipeIds || [],
+        dislikedRecipeIds: fresh.dislikedRecipeIds || [],
+      }));
+    }).catch(() => {});
+  }, []));
 
   useEffect(() => {
     if (servingsTouched) return;
@@ -159,9 +188,9 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
 
   const generate = async () => {
     const budget = Number(String(budgetText).replace(/[^\d]/g, ''));
-    const preferences = { ...prefs, weeklyBudget: budget > 0 ? budget : null };
+    const preferences = { ...prefs, weeklyBudget: budget > 0 ? budget : null, tasteSaved: true };
     if (countMeals(preferences.days) === 0) {
-      setStep(1);
+      setStep(steps.findIndex((item) => item.id === 'days'));
       Alert.alert('Gün seçilmedi', 'En az bir gün ve öğün seç.');
       return;
     }
@@ -190,7 +219,7 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
     }
   };
 
-  const next = () => (step < STEPS.length - 1 ? setStep(step + 1) : generate());
+  const next = () => (step < steps.length - 1 ? setStep(step + 1) : generate());
   const back = () => (step > 0 ? setStep(step - 1) : navigation.goBack());
 
   if (loading) {
@@ -210,14 +239,11 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
     );
   }
 
-  const ingredientList = (options?.ingredients || []).filter((item) =>
-    !ingredientQuery.trim() || item.name.toLocaleLowerCase('tr-TR').includes(ingredientQuery.trim().toLocaleLowerCase('tr-TR')));
-  const selectedDislikes = (options?.ingredients || []).filter((item) => prefs.dislikedIngredientIds.includes(item.id));
   const otherMembers = members.filter((member) => member.userId !== me && participants.includes(member.userId));
 
   const renderStep = () => {
-    switch (step) {
-      case 0:
+    switch (steps[step]?.id) {
+      case 'who':
         return (
           <>
             <View style={styles.choiceRow}>
@@ -306,7 +332,7 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
             </View>
           </>
         );
-      case 1:
+      case 'days':
         return (
           <>
             <View style={styles.pills}>
@@ -348,9 +374,21 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
             />
           </>
         );
-      case 2:
+      case 'style':
         return (
           <>
+            {tasteKnown ? (
+              <TouchableOpacity style={[styles.card, styles.quizLink]} onPress={() => navigation.navigate('YemekTercihleri', { fromWizard: true })} activeOpacity={0.86}>
+                <Ionicons name="restaurant-outline" size={24} color={theme.colors.primary[700]} />
+                <View style={styles.toggleBody}>
+                  <Text style={styles.toggleTitle}>Yemek tercihlerin kayıtlı</Text>
+                  {(tasteSummary(prefs, options?.ingredients).length ? tasteSummary(prefs, options?.ingredients) : ['Sevdiğin ya da sevmediğin bir şey seçmemişsin.']).map((line) => (
+                    <Text key={line} style={styles.helper} numberOfLines={2}>{line}</Text>
+                  ))}
+                </View>
+                <Text style={styles.link}>Düzenle</Text>
+              </TouchableOpacity>
+            ) : null}
             <View style={styles.card}>
               <Text style={styles.label}>Ne tarz yemekler yaparsın?</Text>
               <View style={styles.pills}>
@@ -432,7 +470,7 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
             />
           </>
         );
-      case 3:
+      case 'time':
         return (
           <>
             <View style={styles.card}>
@@ -478,49 +516,15 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
             </View>
           </>
         );
-      case 4:
+      case 'taste':
         return (
-          <>
-            {otherMembers.length > 0 && scope === 'house' ? (
-              <Text style={styles.helperBox}>Burada sadece kendi sevmediklerini seç; ev arkadaşlarınınki zaten eklenecek.</Text>
-            ) : null}
-            <View style={styles.card}>
-              <View style={styles.inputWrap}>
-                <Ionicons name="search" size={18} color={theme.colors.text.secondary} />
-                <TextInput
-                  style={styles.input}
-                  value={ingredientQuery}
-                  onChangeText={setIngredientQuery}
-                  placeholder="Malzeme ara (örn. patlıcan)"
-                  placeholderTextColor={theme.colors.text.disabled}
-                />
-              </View>
-              {selectedDislikes.length > 0 ? (
-                <>
-                  <Text style={styles.label}>Sevmediklerim</Text>
-                  <View style={styles.pills}>
-                    {selectedDislikes.map((item) => (
-                      <Pill key={item.id} icon="close" label={item.name} active onPress={() => update({ dislikedIngredientIds: toggleIn(prefs.dislikedIngredientIds, item.id) })} />
-                    ))}
-                  </View>
-                </>
-              ) : null}
-              <Text style={styles.label}>Malzemeler</Text>
-              <View style={styles.pills}>
-                {ingredientList.filter((item) => !prefs.dislikedIngredientIds.includes(item.id)).map((item) => (
-                  <Pill key={item.id} label={item.name} onPress={() => update({ dislikedIngredientIds: toggleIn(prefs.dislikedIngredientIds, item.id) })} />
-                ))}
-              </View>
-            </View>
-            <View style={styles.card}>
-              <Text style={styles.label}>Alerji / intolerans</Text>
-              <View style={styles.pills}>
-                {(options?.allergens || Object.keys(ALLERGEN_LABELS)).map((id) => (
-                  <Pill key={id} label={ALLERGEN_LABELS[id] || id} active={prefs.allergens.includes(id)} onPress={() => update({ allergens: toggleIn(prefs.allergens, id) })} />
-                ))}
-              </View>
-            </View>
-          </>
+          <TasteEditor
+            prefs={prefs}
+            update={update}
+            ingredients={options?.ingredients || []}
+            allergens={options?.allergens}
+            houseNote={otherMembers.length > 0 && scope === 'house' ? 'Burada sadece kendi tercihlerini seç; ev arkadaşlarınınki zaten eklenecek.' : null}
+          />
         );
       default:
         return (
@@ -619,13 +623,13 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
     }
   };
 
-  const current = STEPS[step];
+  const current = steps[Math.min(step, steps.length - 1)];
   return (
     <View style={styles.screen}>
       <ScrollView contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-        <PageHeader title="Haftalık Menü" subtitle={`${step + 1}/${STEPS.length} · ${current.title}`} onBack={back} />
+        <PageHeader title="Haftalık Menü" subtitle={`${step + 1}/${steps.length} · ${current.title}`} onBack={back} />
         <View style={styles.progress}>
-          {STEPS.map((item, index) => (
+          {steps.map((item, index) => (
             <View key={item.title} style={[styles.progressDot, index <= step && styles.progressDotActive]} />
           ))}
         </View>
@@ -641,8 +645,8 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
           </View>
         ) : (
           <PrimaryButton
-            label={step === STEPS.length - 1 ? 'Planı Oluştur' : 'Devam'}
-            icon={step === STEPS.length - 1 ? 'restaurant-outline' : 'arrow-forward'}
+            label={step === steps.length - 1 ? 'Planı Oluştur' : 'Devam'}
+            icon={step === steps.length - 1 ? 'restaurant-outline' : 'arrow-forward'}
             onPress={next}
           />
         )}
@@ -762,6 +766,7 @@ const makeStyles = (theme, insets) => StyleSheet.create({
   toggleRow: { flexDirection: 'row', alignItems: 'center' },
   toggleBody: { flex: 1, gap: 2 },
   toggleTitle: { color: theme.colors.text.primary, fontFamily: theme.typography.semibold, fontSize: 14 },
+  link: { color: theme.colors.primary[700], fontFamily: theme.typography.semibold, fontSize: 13 },
   inputWrap: {
     flexDirection: 'row',
     alignItems: 'center',

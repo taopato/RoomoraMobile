@@ -65,6 +65,7 @@ import YemekPlaniSihirbazi from './src/screens/YemekPlaniSihirbazi';
 import YemekPlaniSonuc from './src/screens/YemekPlaniSonuc';
 import TarifDetayi from './src/screens/TarifDetayi';
 import TatTesti from './src/screens/TatTesti';
+import YemekTercihleri from './src/screens/YemekTercihleri';
 import NePisirsem from './src/screens/NePisirsem';
 import TarifKesfet from './src/screens/TarifKesfet';
 import TarifYonetimi from './src/screens/TarifYonetimi';
@@ -297,6 +298,7 @@ function ThemedNavigator() {
             <Stack.Screen name="YemekPlaniSonuc" component={YemekPlaniSonuc} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="TarifDetayi" component={TarifDetayi} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="TatTesti" component={TatTesti} options={{ title: '', headerShown: false }} />
+            <Stack.Screen name="YemekTercihleri" component={YemekTercihleri} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="NePisirsem" component={NePisirsem} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="TarifKesfet" component={TarifKesfet} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="TarifYonetimi" component={TarifYonetimi} options={{ title: '', headerShown: false }} />

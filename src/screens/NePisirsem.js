@@ -143,29 +143,6 @@ export default function NePisirsem({ navigation }) {
             </View>
 
             <View style={styles.card}>
-              <Text style={styles.label}>Bugün elinde neler var?</Text>
-              {have.length ? (
-                <View style={styles.pills}>
-                  {have.map((id) => <Pill key={id} icon="close" label={byId[id]?.name || id} active onPress={() => toggle(have, setHave, id)} />)}
-                </View>
-              ) : <Text style={styles.helper}>Örneğin tavuk, kabak, yoğurt… En az bir malzeme seç.</Text>}
-              <View style={styles.inputWrap}>
-                <Ionicons name="search" size={18} color={theme.colors.text.secondary} />
-                <TextInput style={styles.input} value={query} onChangeText={setQuery} placeholder="Malzeme ara" placeholderTextColor={theme.colors.text.disabled} />
-              </View>
-              {groups.map(([aisle, items]) => (
-                <View key={aisle}>
-                  <Text style={styles.aisle}>{aisle}</Text>
-                  <View style={styles.pills}>
-                    {items.map((item) => (
-                      <Pill key={item.id} label={item.name} active={have.includes(item.id)} onPress={() => toggle(have, setHave, item.id)} />
-                    ))}
-                  </View>
-                </View>
-              ))}
-            </View>
-
-            <View style={styles.card}>
               <Text style={styles.label}>Ne yapmak istiyorsun?</Text>
               <View style={styles.pills}>
                 {KIND_FILTERS.map((option) => <Pill key={option.id || 'all'} label={option.label} active={type === option.id} onPress={() => setType(option.id)} />)}
@@ -183,13 +160,49 @@ export default function NePisirsem({ navigation }) {
                 </View>
               </View>
             </View>
-            {searchError ? <Text style={styles.error}>{searchError}</Text> : null}
-            <View style={styles.cta}>
-              <PrimaryButton label={searching ? 'Bakılıyor...' : 'Ne pişirebilirim?'} icon="restaurant-outline" onPress={suggest} disabled={!have.length || searching} />
+            <View style={styles.card}>
+              <View style={styles.rowBetween}>
+                <Text style={styles.label}>Bugün elinde neler var?</Text>
+                {have.length ? (
+                  <TouchableOpacity onPress={() => setHave([])}>
+                    <Text style={styles.link}>Temizle</Text>
+                  </TouchableOpacity>
+                ) : null}
+              </View>
+              {/* Seçilenler listede yerinde işaretlenir; üstte ayrı çip açılmaz, sayfa kaymaz. */}
+              <Text style={styles.helper} numberOfLines={2}>
+                {have.length ? have.map((id) => byId[id]?.name || id).join(', ') : 'Örneğin tavuk, kabak, yoğurt… En az bir malzeme seç.'}
+              </Text>
+              <View style={styles.inputWrap}>
+                <Ionicons name="search" size={18} color={theme.colors.text.secondary} />
+                <TextInput style={styles.input} value={query} onChangeText={setQuery} placeholder="Malzeme ara" placeholderTextColor={theme.colors.text.disabled} />
+              </View>
+              {groups.map(([aisle, items]) => (
+                <View key={aisle}>
+                  <Text style={styles.aisle}>{aisle}</Text>
+                  <View style={styles.pills}>
+                    {items.map((item) => (
+                      <Pill key={item.id} label={item.name} active={have.includes(item.id)} onPress={() => toggle(have, setHave, item.id)} />
+                    ))}
+                  </View>
+                </View>
+              ))}
             </View>
+
+            {searchError ? <Text style={styles.error}>{searchError}</Text> : null}
           </>
         )}
       </ScrollView>
+      {!result ? (
+        <View style={styles.footer}>
+          <PrimaryButton
+            label={searching ? 'Bakılıyor...' : have.length ? `Ne pişirebilirim? (${have.length})` : 'Ne pişirebilirim?'}
+            icon="restaurant-outline"
+            onPress={suggest}
+            disabled={!have.length || searching}
+          />
+        </View>
+      ) : null}
     </View>
   );
 }
@@ -219,7 +232,7 @@ function SuggestionRow({ styles, theme, item, onPress }) {
 
 const makeStyles = (theme, insets) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
-  content: { paddingTop: insets.top + 6, paddingHorizontal: 18, paddingBottom: insets.bottom + 40 },
+  content: { paddingTop: insets.top + 6, paddingHorizontal: 18, paddingBottom: insets.bottom + 110 },
   flex: { flex: 1 },
   card: { marginTop: 12, padding: 14, gap: 10, borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.neutral[200] },
   label: { color: theme.colors.text.primary, fontFamily: theme.typography.semibold, fontSize: 14 },
@@ -233,7 +246,18 @@ const makeStyles = (theme, insets) => StyleSheet.create({
   stepper: { flexDirection: 'row', alignItems: 'center', gap: 14 },
   stepperButton: { width: 34, height: 34, borderRadius: 17, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary[50] },
   stepperValue: { minWidth: 20, textAlign: 'center', color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 16 },
-  cta: { marginTop: 16 },
+  footer: {
+    position: 'absolute',
+    left: 0,
+    right: 0,
+    bottom: 0,
+    paddingHorizontal: 18,
+    paddingTop: 10,
+    paddingBottom: insets.bottom + 12,
+    backgroundColor: theme.colors.background,
+    borderTopWidth: 1,
+    borderTopColor: theme.colors.neutral[200],
+  },
   error: { marginTop: 12, color: theme.colors.danger?.[600] || '#b91c1c', fontFamily: theme.typography.medium, fontSize: 13 },
   backToPick: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 8 },
   backToPickText: { color: theme.colors.primary[700], fontFamily: theme.typography.semibold, fontSize: 13 },

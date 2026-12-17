@@ -1203,6 +1203,34 @@ const EN = {
   "Blender / rondo": "Blender / food processor",
   "Mikser": "Mixer",
   "Haftalık market listesi": "Weekly shopping list",
+  "Yemek tercihlerim": "My food preferences",
+  "Bir kez seç, her planda kullanılsın": "Choose once, use in every plan",
+  "Sevdiklerin, sevmediklerin ve alerjiler": "Likes, dislikes and allergies",
+  "Tarif ve malzeme ekle, düzenle": "Add and edit recipes and ingredients",
+  "Evde en çok ne yenir?": "What do you eat most at home?",
+  "Seçtiklerin haftada daha sık gelir; seçmediğin et ve balık yemekleri geri planda kalır.": "What you pick comes up more often each week; meat and fish dishes you don't pick show up less.",
+  "Yanında ne seversiniz?": "What do you like on the side?",
+  "Bunları içeren yemekler hiç önerilmez. Dokunarak seç, tekrar dokunarak kaldır.": "Dishes with these are never suggested. Tap to select, tap again to remove.",
+  "Aramayı temizle": "Clear search",
+  "Bu adla malzeme yok.": "No ingredient with that name.",
+  "Ev menüsünde ev arkadaşlarının tercihleri de otomatik eklenir; herkes kendi tercihini bir kez girer.": "In the house menu your housemates' preferences are added automatically; everyone enters their own once.",
+  "Burada sadece kendi tercihlerini seç; ev arkadaşlarınınki zaten eklenecek.": "Pick only your own preferences here; your housemates' are added automatically.",
+  "Tercihlerin bundan sonraki bütün planlarda kullanılacak.": "Your preferences will be used in all future plans.",
+  "Kaydedildi": "Saved",
+  "Damak zevkin": "Your taste",
+  "Bir kez seç; kaydedilir, bir daha sormayız": "Choose once; it's saved and we won't ask again",
+  "Yemek tercihlerin kayıtlı": "Your food preferences are saved",
+  "Sevdiğin ya da sevmediğin bir şey seçmemişsin.": "You haven't picked any likes or dislikes.",
+  "Tavuk": "Chicken",
+  "Kıyma / köfte": "Ground meat / meatballs",
+  "Et (kuşbaşı)": "Meat (cubed)",
+  "Bakliyat": "Legumes",
+  "Sebze yemekleri": "Vegetable dishes",
+  "Pilav": "Rice",
+  "Makarna": "Pasta",
+  "Bulgur": "Bulgur",
+  "Dürüm / ekmek arası": "Wraps / sandwiches",
+  "Patates": "Potatoes",
 };
 
 const PARTIAL_EN = {
@@ -1300,6 +1328,8 @@ const PARTIAL_EN = {
   " sevmediğin yemek kayıtlı. Birkaç yemek daha oyla.": " disliked dishes saved. Rate a few more.",
   " öğün · ": " meals · ",
   " kişi · ~": " people · ~",
+  "Sevdikleri: ": "Likes: ",
+  "Ne pişirebilirim? (": "What can I cook? (",
 };
 
 export const englishTranslations = Object.freeze(EN);
