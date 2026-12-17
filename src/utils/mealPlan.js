@@ -33,6 +33,40 @@ export const ALLERGEN_LABELS = {
   nuts: 'Kuruyemiş',
   sesame: 'Susam',
 };
+export const FAVORITE_PROTEIN_OPTIONS = [
+  { id: 'tavuk', label: 'Tavuk', emoji: '🍗' },
+  { id: 'kiyma', label: 'Kıyma / köfte', emoji: '🧆' },
+  { id: 'et', label: 'Et (kuşbaşı)', emoji: '🥩' },
+  { id: 'balik', label: 'Balık', emoji: '🐟' },
+  { id: 'bakliyat', label: 'Bakliyat', emoji: '🫘' },
+  { id: 'yumurta', label: 'Yumurta', emoji: '🍳' },
+  { id: 'sebze', label: 'Sebze yemekleri', emoji: '🥦' },
+];
+export const FAVORITE_BASE_OPTIONS = [
+  { id: 'pilav', label: 'Pilav', emoji: '🍚' },
+  { id: 'makarna', label: 'Makarna', emoji: '🍝' },
+  { id: 'bulgur', label: 'Bulgur', emoji: '🌾' },
+  { id: 'durum', label: 'Dürüm / ekmek arası', emoji: '🌯' },
+  { id: 'patates', label: 'Patates', emoji: '🥔' },
+];
+
+/** Kayıtlı tercihlerin kısa özeti (sihirbazda ve hub'da gösterilir). */
+export function tasteSummary(prefs, ingredients = []) {
+  const names = Object.fromEntries(ingredients.map((item) => [item.id, item.name]));
+  const pick = (options, ids) => options.filter((option) => (ids || []).includes(option.id)).map((option) => option.label);
+  const parts = [];
+  const proteins = pick(FAVORITE_PROTEIN_OPTIONS, prefs?.favoriteProteins);
+  const bases = pick(FAVORITE_BASE_OPTIONS, prefs?.favoriteBases);
+  if (proteins.length || bases.length) parts.push(`Sevdikleri: ${[...proteins, ...bases].join(', ')}`);
+  const dislikes = (prefs?.dislikedIngredientIds || []).map((id) => names[id]).filter(Boolean);
+  if (dislikes.length) parts.push(`Sevmedikleri: ${dislikes.slice(0, 6).join(', ')}${dislikes.length > 6 ? ` +${dislikes.length - 6}` : ''}`);
+  return parts;
+}
+
+/** Kullanıcı tercih ekranını en az bir kez doldurdu mu? */
+export const hasTasteProfile = (prefs) => Boolean(prefs?.tasteSaved
+  || (prefs?.favoriteProteins || []).length || (prefs?.favoriteBases || []).length || (prefs?.dislikedIngredientIds || []).length);
+
 export const EQUIPMENT_OPTIONS = [
   { id: 'firin', label: 'Fırın', icon: 'flame-outline' },
   { id: 'airfryer', label: 'Airfryer', icon: 'thermometer-outline' },
@@ -288,6 +322,8 @@ export function defaultPreferences() {
     equipment: ['firin'],
     cuisines: [],
     dessertsPerWeek: 0,
+    favoriteProteins: [],
+    favoriteBases: [],
     addSides: true,
     leftovers: false,
     days: applyPreset(DAY_PRESETS[0]),

@@ -6,7 +6,7 @@ import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
 import { mealCatalogApi, mealPlansApi } from '../services/api';
 import { useTheme } from '../shared/theme/ThemeProvider';
-import { ErrorState, LoadingState, money, PageHeader, Pill } from '../shared/ui/roomora/CanonicalUI';
+import { ErrorState, ListRow, LoadingState, money, PageHeader, Pill } from '../shared/ui/roomora/CanonicalUI';
 import { Text, TouchableOpacity } from '../shared/i18n';
 import { MEAL_LABELS, mergeWeek, mondayOf, weekRangeLabel } from '../utils/mealPlan';
 
@@ -112,13 +112,22 @@ export default function YemekPlani({ navigation, route }) {
           <ToolButton styles={styles} theme={theme} icon="book-outline" label="Tarifler" onPress={() => navigation.navigate('TarifKesfet')} />
           <ToolButton styles={styles} theme={theme} icon="heart-outline" label="Tat testi" onPress={() => navigation.navigate('TatTesti')} />
         </View>
-        {isAdmin ? (
-          <TouchableOpacity style={styles.adminRow} onPress={() => navigation.navigate('TarifYonetimi')} activeOpacity={0.86}>
-            <Ionicons name="create-outline" size={18} color={theme.colors.primary[700]} />
-            <Text style={styles.adminText}>Tarif Yönetimi</Text>
-            <Ionicons name="chevron-forward" size={16} color={theme.colors.text.secondary} />
-          </TouchableOpacity>
-        ) : null}
+        <View style={styles.linkRows}>
+          <ListRow
+            icon="options-outline"
+            title="Yemek tercihlerim"
+            subtitle="Sevdiklerin, sevmediklerin ve alerjiler"
+            onPress={() => navigation.navigate('YemekTercihleri')}
+          />
+          {isAdmin ? (
+            <ListRow
+              icon="create-outline"
+              title="Tarif Yönetimi"
+              subtitle="Tarif ve malzeme ekle, düzenle"
+              onPress={() => navigation.navigate('TarifYonetimi')}
+            />
+          ) : null}
+        </View>
 
         {loading && !week ? <LoadingState label="Menü yükleniyor..." /> : error && !week ? <ErrorState onRetry={() => load()} /> : (
           <>
@@ -195,8 +204,7 @@ const makeStyles = (theme, insets) => StyleSheet.create({
   tool: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 6, borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.neutral[200] },
   toolIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary[50] },
   toolLabel: { textAlign: 'center', color: theme.colors.text.primary, fontFamily: theme.typography.semibold, fontSize: 12 },
-  adminRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: theme.radius.md, backgroundColor: theme.colors.primary[50] },
-  adminText: { flex: 1, color: theme.colors.primary[800], fontFamily: theme.typography.semibold, fontSize: 14 },
+  linkRows: { marginTop: 10, gap: 8 },
   screen: { flex: 1, backgroundColor: theme.colors.background },
   content: { paddingTop: insets.top + 6, paddingHorizontal: 18, paddingBottom: insets.bottom + 32 },
   flex: { flex: 1 },
