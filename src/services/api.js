@@ -464,6 +464,27 @@ export const mealPlansApi = {
   remove: (id) => api.delete(`/MealPlans/${id}`),
   setCook: (id, slotKey, userId) => api.put(`/MealPlans/${id}/cook`, { slotKey, userId }),
   exportToNotes: (id) => api.post(`/MealPlans/${id}/notes`),
+  // Tarifler, tat testi ve "bugün ne pişirsem"
+  recipes: (params) => api.get('/MealPlans/recipes', { params }),
+  recipe: (id, servings, method) => api.get(`/MealPlans/recipes/${encodeURIComponent(id)}`, { params: { servings, method } }),
+  quiz: (count = 12) => api.get('/MealPlans/quiz', { params: { count } }),
+  answerQuiz: (answers) => api.post('/MealPlans/quiz', { answers }),
+  suggest: (request) => api.post('/MealPlans/suggest', request),
+  savePantry: (pantry) => api.put('/MealPlans/pantry', pantry),
+};
+
+// ---------------- Tarif yönetimi (yalnız yöneticiler) ----------------
+export const mealCatalogApi = {
+  me: () => api.get('/MealCatalog/admin/me'),
+  options: () => api.get('/MealCatalog/admin/options'),
+  ingredients: () => api.get('/MealCatalog/admin/ingredients'),
+  ingredient: (id) => api.get(`/MealCatalog/admin/ingredients/${encodeURIComponent(id)}`),
+  saveIngredient: (id, body) => api.put(`/MealCatalog/admin/ingredients/${encodeURIComponent(id)}`, body),
+  recipes: (query) => api.get('/MealCatalog/admin/recipes', { params: { query } }),
+  recipe: (id) => api.get(`/MealCatalog/admin/recipes/${encodeURIComponent(id)}`),
+  preview: (body, servings = 2, method) => api.post('/MealCatalog/admin/recipes/preview', body, { params: { servings, method } }),
+  saveRecipe: (id, body) => api.put(`/MealCatalog/admin/recipes/${encodeURIComponent(id)}`, body),
+  disableRecipe: (id) => api.delete(`/MealCatalog/admin/recipes/${encodeURIComponent(id)}`),
 };
 
 
