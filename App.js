@@ -64,6 +64,12 @@ import YemekPlani from './src/screens/YemekPlani';
 import YemekPlaniSihirbazi from './src/screens/YemekPlaniSihirbazi';
 import YemekPlaniSonuc from './src/screens/YemekPlaniSonuc';
 import TarifDetayi from './src/screens/TarifDetayi';
+import TatTesti from './src/screens/TatTesti';
+import NePisirsem from './src/screens/NePisirsem';
+import TarifKesfet from './src/screens/TarifKesfet';
+import TarifYonetimi from './src/screens/TarifYonetimi';
+import TarifDuzenle from './src/screens/TarifDuzenle';
+import MalzemeDuzenle from './src/screens/MalzemeDuzenle';
 import Bildirimler from './src/screens/Bildirimler';
 import HesabiSil from './src/screens/HesabiSil';
 import DilAyarlari from './src/screens/DilAyarlari';
@@ -290,6 +296,12 @@ function ThemedNavigator() {
             <Stack.Screen name="YemekPlaniSihirbazi" component={YemekPlaniSihirbazi} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="YemekPlaniSonuc" component={YemekPlaniSonuc} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="TarifDetayi" component={TarifDetayi} options={{ title: '', headerShown: false }} />
+            <Stack.Screen name="TatTesti" component={TatTesti} options={{ title: '', headerShown: false }} />
+            <Stack.Screen name="NePisirsem" component={NePisirsem} options={{ title: '', headerShown: false }} />
+            <Stack.Screen name="TarifKesfet" component={TarifKesfet} options={{ title: '', headerShown: false }} />
+            <Stack.Screen name="TarifYonetimi" component={TarifYonetimi} options={{ title: '', headerShown: false }} />
+            <Stack.Screen name="TarifDuzenle" component={TarifDuzenle} options={{ title: '', headerShown: false }} />
+            <Stack.Screen name="MalzemeDuzenle" component={MalzemeDuzenle} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="BillDetail" component={FaturaDetayi} options={{ headerShown: false }} />
             <Stack.Screen name="OdemeEkle" component={PaymentReportScreen} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="DuzenliGiderEkle" component={DuzenliGiderEkle} options={{ title: '', headerShown: false }} />

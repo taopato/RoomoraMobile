@@ -31,6 +31,9 @@ import { normalizeExpense } from '../src/utils/expenseClassifier.js';
 import {
   applyPreset,
   buildLocks,
+  cuisineOf,
+  slugify,
+  waitLabel,
   countMeals,
   DAY_PRESETS,
   defaultPreferences,
@@ -486,6 +489,25 @@ assert.equal(buildMissingBillReminderText([], 'aralık'), null);
   assert.deepEqual(searchProvinces('izm').map((item) => item.name), ['İzmir']);
   assert.ok(searchProvinces('ISTANBUL').length === 0 || searchProvinces('İSTANBUL')[0].name === 'İstanbul');
   assert.equal(searchProvinces('').length, 81);
+}
+
+// Yemek planı: tarif kimliği, bekleme süresi, tatlının gün içindeki sırası, mutfak bilgisi.
+{
+  assert.equal(slugify('Fırında Tavuk Şiş'), 'firinda-tavuk-sis');
+  assert.equal(slugify('  Çilekli Magnolia (kup) '), 'cilekli-magnolia-kup');
+  assert.equal(slugify('İrmik helvası'), 'irmik-helvasi');
+  assert.equal(waitLabel(0), null);
+  assert.equal(waitLabel(0.5), '30 dk bekletme');
+  assert.equal(waitLabel(2), '2 saat bekletme');
+  assert.equal(cuisineOf('meksika').emoji, '🌮');
+  assert.equal(cuisineOf('bilinmeyen').id, 'turk');
+  const plan = { id: 1, plan: { servings: 2, recipes: { a: { name: 'A' }, t: { name: 'T' } }, slots: [
+    { key: '5-tatli', day: 5, meal: 'tatli', recipeId: 't' },
+    { key: '5-aksam', day: 5, meal: 'aksam', recipeId: 'a' },
+  ] } };
+  const week = mergeWeek(plan, null, true);
+  assert.deepEqual(week[0].meals.map((row) => row.meal), ['aksam', 'tatli']);
+  assert.equal(defaultPreferences().dessertsPerWeek, 0);
 }
 
 console.log('Roomora domain tests passed.');

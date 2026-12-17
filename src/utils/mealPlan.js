@@ -4,7 +4,8 @@ import { getLocale } from '../shared/i18n/runtime.js';
 export const DAY_NAMES = ['Pazartesi', 'Salı', 'Çarşamba', 'Perşembe', 'Cuma', 'Cumartesi', 'Pazar'];
 export const DAY_SHORT = ['Pzt', 'Sal', 'Çar', 'Per', 'Cum', 'Cmt', 'Paz'];
 export const MEALS = ['kahvalti', 'ogle', 'aksam'];
-export const MEAL_LABELS = { kahvalti: 'Kahvaltı', ogle: 'Öğle', aksam: 'Akşam' };
+export const MEAL_LABELS = { kahvalti: 'Kahvaltı', ogle: 'Öğle', aksam: 'Akşam', tatli: 'Tatlı' };
+const MEAL_ORDER = ['kahvalti', 'ogle', 'aksam', 'tatli'];
 export const LEFTOVER = '@leftover';
 
 export const STYLE_OPTIONS = [
@@ -33,9 +34,56 @@ export const ALLERGEN_LABELS = {
   sesame: 'Susam',
 };
 export const EQUIPMENT_OPTIONS = [
-  { id: 'firin', label: 'Fırın' },
-  { id: 'airfryer', label: 'Airfryer' },
+  { id: 'firin', label: 'Fırın', icon: 'flame-outline' },
+  { id: 'airfryer', label: 'Airfryer', icon: 'thermometer-outline' },
+  { id: 'thermomix', label: 'Thermomix', icon: 'hardware-chip-outline' },
+  { id: 'duduklu', label: 'Düdüklü tencere', icon: 'timer-outline' },
+  { id: 'blender', label: 'Blender / rondo', icon: 'water-outline' },
+  { id: 'mikser', label: 'Mikser', icon: 'sync-outline' },
 ];
+
+/** Mutfaklar: emoji ve renk, fotoğraf gelene kadar kartın görseli. */
+export const CUISINE_OPTIONS = [
+  { id: 'turk', label: 'Türk mutfağı', emoji: '🥘', color: '#C2410C', hint: 'Kuru fasulye, karnıyarık, mercimek' },
+  { id: 'italyan', label: 'İtalyan', emoji: '🍝', color: '#15803D', hint: 'Makarna, risotto, lavaş pizza' },
+  { id: 'meksika', label: 'Meksika', emoji: '🌮', color: '#B45309', hint: 'Burrito, taco, fajita' },
+  { id: 'asya', label: 'Uzak Doğu', emoji: '🥢', color: '#B91C1C', hint: 'Teriyaki, wok pilav, erişte' },
+  { id: 'hint', label: 'Hint', emoji: '🍛', color: '#CA8A04', hint: 'Köri, dal, nohut körisi' },
+  { id: 'ortadogu', label: 'Orta Doğu', emoji: '🧆', color: '#7C3AED', hint: 'Falafel, humus, shawarma' },
+  { id: 'akdeniz', label: 'Akdeniz & Yunan', emoji: '🫒', color: '#0369A1', hint: 'Souvlaki, Yunan salatası' },
+  { id: 'amerikan', label: 'Amerikan', emoji: '🍔', color: '#1D4ED8', hint: 'Burger, mac and cheese, brownie' },
+  { id: 'sokak', label: 'Sokak lezzetleri', emoji: '🌯', color: '#BE185D', hint: 'Tantuni, kumpir, balık ekmek' },
+];
+export const cuisineOf = (id) => CUISINE_OPTIONS.find((item) => item.id === id) || CUISINE_OPTIONS[0];
+
+export const METHOD_LABELS = { ocak: 'Ocakta', firin: 'Fırında', airfryer: 'Airfryer', thermomix: 'Thermomix', duduklu: 'Düdüklüde' };
+export const METHOD_ICONS = { ocak: 'flame-outline', firin: 'flame-outline', airfryer: 'thermometer-outline', thermomix: 'hardware-chip-outline', duduklu: 'timer-outline' };
+export const TYPE_OPTIONS = [
+  { id: 'ana', label: 'Ana yemek' },
+  { id: 'corba', label: 'Çorba' },
+  { id: 'kahvalti', label: 'Kahvaltı' },
+  { id: 'tatli', label: 'Tatlı' },
+  { id: 'yan', label: 'Yan yemek' },
+];
+export const DESSERT_OPTIONS = [0, 1, 2, 3];
+
+const TR_MAP = { ç: 'c', ğ: 'g', ı: 'i', ö: 'o', ş: 's', ü: 'u', â: 'a', î: 'i', û: 'u' };
+
+/** Tarif/malzeme kimliği: "Fırında Tavuk Şiş" → "firinda-tavuk-sis". */
+export const slugify = (value) => String(value || '')
+  .toLocaleLowerCase('tr-TR')
+  .replace(/[çğıöşüâîû]/g, (char) => TR_MAP[char])
+  .replace(/[^a-z0-9]+/g, '-')
+  .replace(/^-+|-+$/g, '')
+  .slice(0, 80);
+
+/** Bekleme süresi metni: "2 saat buzdolabında" gibi. */
+export function waitLabel(hours) {
+  const value = Number(hours || 0);
+  if (!value) return null;
+  if (value < 1) return `${Math.round(value * 60)} dk bekletme`;
+  return `${value.toLocaleString('tr-TR', { maximumFractionDigits: 1 })} saat bekletme`;
+}
 export const MINUTE_OPTIONS = [15, 30, 45, 60, 90];
 export const DISTANCE_OPTIONS = [1, 2, 3, 5];
 
@@ -137,7 +185,7 @@ export function mergeWeek(personal, house, includesMe) {
   };
   if (house && includesMe !== false) add(house, 'house');
   add(personal, 'personal');
-  rows.sort((a, b) => a.day - b.day || MEALS.indexOf(a.meal) - MEALS.indexOf(b.meal));
+  rows.sort((a, b) => a.day - b.day || MEAL_ORDER.indexOf(a.meal) - MEAL_ORDER.indexOf(b.meal));
 
   return DAY_NAMES.map((name, day) => ({ day, name, meals: rows.filter((row) => row.day === day) }))
     .filter((group) => group.meals.length > 0);
@@ -238,6 +286,8 @@ export function defaultPreferences() {
     weekendMaxMinutes: 90,
     weeklyBudget: null,
     equipment: ['firin'],
+    cuisines: [],
+    dessertsPerWeek: 0,
     addSides: true,
     leftovers: false,
     days: applyPreset(DAY_PRESETS[0]),

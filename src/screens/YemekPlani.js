@@ -1,10 +1,10 @@
-import React, { useCallback, useMemo, useState } from 'react';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
 import { RefreshControl, ScrollView, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect } from '@react-navigation/native';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useAuth } from '../context/AuthContext';
-import { mealPlansApi } from '../services/api';
+import { mealCatalogApi, mealPlansApi } from '../services/api';
 import { useTheme } from '../shared/theme/ThemeProvider';
 import { ErrorState, LoadingState, money, PageHeader, Pill } from '../shared/ui/roomora/CanonicalUI';
 import { Text, TouchableOpacity } from '../shared/i18n';
@@ -24,6 +24,11 @@ export default function YemekPlani({ navigation, route }) {
   const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState(false);
   const weekStart = mondayOf(new Date(), weekOffset);
+  const [isAdmin, setIsAdmin] = useState(false);
+
+  useEffect(() => {
+    mealCatalogApi.me().then((response) => setIsAdmin(!!response.data?.isAdmin)).catch(() => setIsAdmin(false));
+  }, []);
 
   const load = useCallback(async (silent = false) => {
     if (!silent) setLoading(true);
@@ -102,6 +107,19 @@ export default function YemekPlani({ navigation, route }) {
         </View>
         <Text style={styles.weekLabel}>{weekRangeLabel(weekStart)}</Text>
 
+        <View style={styles.tools}>
+          <ToolButton styles={styles} theme={theme} icon="restaurant-outline" label="Bugün ne pişirsem?" onPress={() => navigation.navigate('NePisirsem')} />
+          <ToolButton styles={styles} theme={theme} icon="book-outline" label="Tarifler" onPress={() => navigation.navigate('TarifKesfet')} />
+          <ToolButton styles={styles} theme={theme} icon="heart-outline" label="Tat testi" onPress={() => navigation.navigate('TatTesti')} />
+        </View>
+        {isAdmin ? (
+          <TouchableOpacity style={styles.adminRow} onPress={() => navigation.navigate('TarifYonetimi')} activeOpacity={0.86}>
+            <Ionicons name="create-outline" size={18} color={theme.colors.primary[700]} />
+            <Text style={styles.adminText}>Tarif Yönetimi</Text>
+            <Ionicons name="chevron-forward" size={16} color={theme.colors.text.secondary} />
+          </TouchableOpacity>
+        ) : null}
+
         {loading && !week ? <LoadingState label="Menü yükleniyor..." /> : error && !week ? <ErrorState onRetry={() => load()} /> : (
           <>
             {houseId && (!house || includesMe) ? <PlanCard dto={house} kind="house" /> : null}
@@ -163,7 +181,22 @@ export default function YemekPlani({ navigation, route }) {
   );
 }
 
+function ToolButton({ styles, theme, icon, label, onPress }) {
+  return (
+    <TouchableOpacity style={styles.tool} onPress={onPress} activeOpacity={0.86} accessibilityLabel={label}>
+      <View style={styles.toolIcon}><Ionicons name={icon} size={20} color={theme.colors.primary[700]} /></View>
+      <Text style={styles.toolLabel} numberOfLines={2}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
 const makeStyles = (theme, insets) => StyleSheet.create({
+  tools: { flexDirection: 'row', gap: 8, marginTop: 10 },
+  tool: { flex: 1, alignItems: 'center', gap: 6, paddingVertical: 12, paddingHorizontal: 6, borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.neutral[200] },
+  toolIcon: { width: 36, height: 36, borderRadius: 18, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary[50] },
+  toolLabel: { textAlign: 'center', color: theme.colors.text.primary, fontFamily: theme.typography.semibold, fontSize: 12 },
+  adminRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginTop: 8, paddingVertical: 10, paddingHorizontal: 12, borderRadius: theme.radius.md, backgroundColor: theme.colors.primary[50] },
+  adminText: { flex: 1, color: theme.colors.primary[800], fontFamily: theme.typography.semibold, fontSize: 14 },
   screen: { flex: 1, backgroundColor: theme.colors.background },
   content: { paddingTop: insets.top + 6, paddingHorizontal: 18, paddingBottom: insets.bottom + 32 },
   flex: { flex: 1 },

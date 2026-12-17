@@ -17,6 +17,8 @@ import {
   DIET_OPTIONS,
   DISTANCE_OPTIONS,
   defaultPreferences,
+  CUISINE_OPTIONS,
+  DESSERT_OPTIONS,
   EQUIPMENT_OPTIONS,
   FOCUS_OPTIONS,
   hasMeal,
@@ -359,6 +361,55 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
               <Text style={styles.helper}>Hiçbirini seçmezsen hepsinden karışık önerilir.</Text>
             </View>
             <View style={styles.card}>
+              <Text style={styles.label}>Hangi mutfaklardan olsun?</Text>
+              <Text style={styles.helper}>Seçtiğin her mutfaktan haftada en az bir yemek gelir. Boş bırakırsan çoğunlukla Türk mutfağı.</Text>
+              <View style={styles.cuisineGrid}>
+                {CUISINE_OPTIONS.map((option) => {
+                  const active = (prefs.cuisines || []).includes(option.id);
+                  const count = options?.cuisines?.find((item) => item.id === option.id)?.count;
+                  return (
+                    <TouchableOpacity
+                      key={option.id}
+                      style={[styles.cuisineCard, { backgroundColor: `${option.color}14`, borderColor: active ? option.color : 'transparent' }]}
+                      onPress={() => update({ cuisines: toggleIn(prefs.cuisines || [], option.id).slice(-5) })}
+                      activeOpacity={0.86}
+                      accessibilityLabel={option.label}
+                    >
+                      <Text style={styles.cuisineEmoji}>{option.emoji}</Text>
+                      <Text style={styles.cuisineTitle} numberOfLines={1}>{option.label}</Text>
+                      <Text style={styles.cuisineHint} numberOfLines={2}>{count ? `${count} tarif · ${option.hint}` : option.hint}</Text>
+                      {active ? (
+                        <View style={[styles.cuisineCheck, { backgroundColor: option.color }]}>
+                          <Ionicons name="checkmark" size={13} color="#fff" />
+                        </View>
+                      ) : null}
+                    </TouchableOpacity>
+                  );
+                })}
+              </View>
+            </View>
+            <View style={styles.card}>
+              <Text style={styles.label}>Haftada kaç tatlı?</Text>
+              <View style={styles.pills}>
+                {DESSERT_OPTIONS.map((count) => (
+                  <Pill key={count} label={count === 0 ? 'Tatlı istemem' : `${count} tatlı`} active={(prefs.dessertsPerWeek || 0) === count} onPress={() => update({ dessertsPerWeek: count })} />
+                ))}
+              </View>
+              <Text style={styles.helper}>Sütlaç, magnolia, kek gibi kolay tatlılar; meyveleri mevsimine göre seçilir ve alışveriş listesine eklenir.</Text>
+            </View>
+            <TouchableOpacity style={[styles.card, styles.quizLink]} onPress={() => navigation.navigate('TatTesti')} activeOpacity={0.86}>
+              <Ionicons name="heart-circle-outline" size={26} color={theme.colors.primary[700]} />
+              <View style={styles.toggleBody}>
+                <Text style={styles.toggleTitle}>Damak zevki testi</Text>
+                <Text style={styles.helper}>
+                  {(prefs.likedRecipeIds || []).length + (prefs.dislikedRecipeIds || []).length > 0
+                    ? `${(prefs.likedRecipeIds || []).length} sevdiğin, ${(prefs.dislikedRecipeIds || []).length} sevmediğin yemek kayıtlı. Birkaç yemek daha oyla.`
+                    : 'Birkaç yemeğe "sever misin?" cevabı ver; planlar zevkine göre şekillensin.'}
+                </Text>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.colors.text.secondary} />
+            </TouchableOpacity>
+            <View style={styles.card}>
               <Text style={styles.label}>Ağırlık</Text>
               <View style={styles.pills}>
                 {FOCUS_OPTIONS.map((option) => (
@@ -420,9 +471,10 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
               <Text style={styles.label}>Mutfağında neler var?</Text>
               <View style={styles.pills}>
                 {EQUIPMENT_OPTIONS.map((option) => (
-                  <Pill key={option.id} label={option.label} active={prefs.equipment.includes(option.id)} onPress={() => update({ equipment: toggleIn(prefs.equipment, option.id) })} />
+                  <Pill key={option.id} icon={option.icon} label={option.label} active={prefs.equipment.includes(option.id)} onPress={() => update({ equipment: toggleIn(prefs.equipment, option.id) })} />
                 ))}
               </View>
+              <Text style={styles.helper}>Airfryer, Thermomix ya da düdüklün varsa tarifler ona göre yazılır ve süreler kısalır.</Text>
             </View>
           </>
         );
@@ -657,6 +709,13 @@ const makeStyles = (theme, insets) => StyleSheet.create({
     lineHeight: 18,
   },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  cuisineGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
+  cuisineCard: { width: '48.5%', padding: 10, borderRadius: theme.radius.md, borderWidth: 2, minHeight: 92 },
+  cuisineEmoji: { fontSize: 26 },
+  cuisineTitle: { marginTop: 4, color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 14 },
+  cuisineHint: { marginTop: 2, color: theme.colors.text.secondary, fontFamily: theme.typography.regular, fontSize: 11, lineHeight: 15 },
+  cuisineCheck: { position: 'absolute', top: 8, right: 8, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
+  quizLink: { flexDirection: 'row', alignItems: 'center', gap: 12 },
   choiceRow: { flexDirection: 'row', gap: 12 },
   choiceCard: {
     flex: 1,
