@@ -1,78 +1,27 @@
-# Google Login Kurulum Notu
+# Roomora Google ve Apple ile oturum açma
 
-Google ile giriş kod tarafında hazır. Canlı çalışması için Google Cloud Console üzerinden istemci kimliklerini üretip hem frontend hem backend'e yazman gerekiyor.
+Roomora mobilde Google'ın yerel oturum açma SDK'sını ve iOS'ta Apple Authentication SDK'sını kullanır. İki sağlayıcının mevcut backend uç noktaları kimlik belirteçlerini doğrular. İlk başarılı oturumda hesap açılır, mevcut hesaplar aynı doğrulanmış e-posta ile oturum açar.
 
-## 1. Google Cloud'da yapman gerekenler
+## Mobil ortam değişkenleri
 
-1. Google Cloud Console'da bir proje aç.
-2. `APIs & Services > OAuth consent screen` kısmında uygulamayı oluştur.
-3. `Credentials > Create Credentials > OAuth client ID` ile gerekli client ID'leri üret.
+EAS üretim ortamında ve yerel geliştirme için git tarafından dışlanan `.env.local` dosyasında şu değerleri ayarlayın.
 
-Gerekenler:
-- `Web application` client
-- `Android` client
-- `iOS` client kullanacaksan iOS client
-- Expo Go ile test edeceksen ayrıca Expo için kullandığın web client ID'yi `GOOGLE_EXPO_CLIENT_ID` olarak da yaz
+- `EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID`: Backend için Web application istemci kimliği.
+- `EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID`: `com.taopato.roomora` iOS istemci kimliği.
+- `EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID`: `com.taopato.roomora` Android istemci kimliği.
 
-Expo Go notu:
-- `Authorized JavaScript origins` alanına mobil backend adresi yazılmaz.
-- Expo Go senaryosunda Google tarafında `Authorized redirect URIs` içine su adres de eklenmelidir:
-  `https://auth.expo.io/@taopato/ev-arkadasim`
+Bu kimlikler açık OAuth istemci kimlikleridir. OAuth istemci sırları, sunucu anahtarları ve parolalar mobil uygulamaya eklenmez. iOS geri dönüş URL şeması iOS Google istemci kimliğinden otomatik oluşturulur. Google girişi için Expo Go yerine yerel geliştirme veya mağaza derlemesi gerekir.
 
-## 2. Frontend'e yazılacak yer
+## Google Cloud
 
-[app.json](C:/EvArkadasimProje/Frontend/ev-arkadasim-frontend-son-hali/app.json) içindeki alanları doldur:
+Mevcut OAuth projesinde web, Android ve iOS istemcilerini kullanın. Android istemcileri Play Console'daki geçerli ve önceki uygulama imzalama sertifikalarının SHA-1 değerleriyle eşleşmelidir. EAS imzalı APK'yı doğrudan test etmek için yükleme sertifikasına ait ayrı bir Android istemcisi gerekir. OAuth izin ekranının üretim erişiminde olduğundan emin olun.
 
-```json
-"extra": {
-  "GOOGLE_WEB_CLIENT_ID": "xxx.apps.googleusercontent.com",
-  "GOOGLE_IOS_CLIENT_ID": "xxx.apps.googleusercontent.com",
-  "GOOGLE_ANDROID_CLIENT_ID": "xxx.apps.googleusercontent.com",
-  "GOOGLE_EXPO_CLIENT_ID": "xxx.apps.googleusercontent.com"
-}
-```
+## Backend
 
-Not:
-- Expo Go ile telefonda test edeceksen `GOOGLE_EXPO_CLIENT_ID` zorunlu.
-- Android APK/AAB alırsan `GOOGLE_ANDROID_CLIENT_ID` zorunlu.
-- Web test edeceksen `GOOGLE_WEB_CLIENT_ID` zorunlu.
+Üretim sunucusundaki `GOOGLE_CLIENT_ID` web istemci kimliği olmalıdır. Mobil SDK, Google'ın doğrulanabilir kimlik belirtecini bu sunucu istemci kimliği için ister. `APPLE_BUNDLE_ID` iOS bundle kimliğiyle eşleşmelidir. Üretim ayarlarını sunucunun korumalı ortam dosyasından yönetin.
 
-## 3. Backend'e yazılacak yer
+Google ve Apple kimlik belirteçleri `/api/Auth/GoogleLogin` ve `/api/Auth/AppleLogin` üzerinden Roomora oturumuna dönüştürülür.
 
-[appsettings.json](C:/EvArkadasimProje/Backend/EvArkadasim/EvArkadasim.API/appsettings.json) içindeki `GoogleAuth:ClientIds` listesine frontend'de kullandığın tüm ilgili client ID'leri ekle:
+## Yayın
 
-```json
-"GoogleAuth": {
-  "ClientIds": [
-    "WEB_CLIENT_ID",
-    "ANDROID_CLIENT_ID",
-    "IOS_CLIENT_ID",
-    "EXPO_CLIENT_ID"
-  ]
-}
-```
-
-Backend gelen `id_token` içindeki `audience` değerini bu listedeki ID'lerle doğruluyor. O yüzden kullandığın client ID burada da olmalı.
-
-## 4. Android için dikkat
-
-Android OAuth client oluştururken şu bilgiler gerekir:
-- package name: Expo/EAS build'de kullandığın Android package
-- SHA-1 fingerprint: debug veya release keystore SHA-1
-
-Expo Go ile ilk testte bunun yerine `GOOGLE_EXPO_CLIENT_ID` ile ilerlemek daha pratik olur.
-
-## 5. Şu an sende yapılacak net işler
-
-1. Google Cloud'dan client ID'leri üret.
-2. [app.json](C:/EvArkadasimProje/Frontend/ev-arkadasim-frontend-son-hali/app.json) içine yerleştir.
-3. [appsettings.json](C:/EvArkadasimProje/Backend/EvArkadasim/EvArkadasim.API/appsettings.json) içine aynı ID'leri ekle.
-4. Backend'i yeniden başlat.
-5. Expo'yu yeniden aç.
-
-## Akış
-
-- Frontend Google'dan `id_token` alır.
-- Backend bu token'ı doğrular.
-- Backend kendi JWT token'ını üretir.
-- Kullanıcı uygulamaya giriş yapmış olur.
+Yerel SDK ve iOS URL şeması değişiklikleri yeni mağaza derlemesi gerektirir. Önce Android ve iOS derlemelerini gerçek cihazlarda doğrulayın, ardından mağaza incelemesine gönderin.

@@ -21,7 +21,7 @@ const notificationDefaults = {
   inactivity: false,
 };
 
-const LEGAL_LAST_UPDATED = '28.07.2026';
+const LEGAL_LAST_UPDATED = '19.12.2026';
 const SUPPORT_EMAIL = 'destek@takosware.com';
 
 const legalCopy = {
@@ -29,6 +29,7 @@ const legalCopy = {
     title: 'Gizlilik Politikası',
     sections: [
       ['Topladığımız bilgiler', 'Hesabınızı ve ortak ev kayıtlarını çalıştırmak için ad, e-posta, telefon, profil fotoğrafı ve uygulamaya eklediğiniz finansal kayıtları işleriz.'],
+      ['Yemek planı ve konum', 'Yemek tercihleri, alerjen seçimleri ve isteğe bağlı konumunuz menü planlamak ve yakındaki market fiyatlarını bulmak için kullanılır. Seçtiğiniz konum kaydedilmiş plan veya tercihlerle tutulabilir. Market Fiyatı hizmetine fiyat araması için yuvarlanmış koordinat ve arama mesafesi gönderilir.'],
       ['Bilgilerin kullanımı', 'Veriler yalnızca Roomora özelliklerini sunmak, hesabınızı korumak ve kullanıcı desteği sağlamak amacıyla kullanılır.'],
       ['Paylaşım ve saklama', 'Ev içi kayıtlar yalnızca aynı eve davet edilen üyelerle paylaşılır. Kişisel verileriniz yasal zorunluluk dışında üçüncü taraflara satılmaz. Hesap ve profil verileri hesabınız aktif olduğu sürece saklanır.'],
       ['Silme ve kayıt bütünlüğü', 'Hesabınızı Ayarlar ekranından silebilirsiniz. Profil ve iletişim bilgileriniz kaldırılır. Daha önce paylaşılan finansal kayıtlar, diğer ev üyelerinin bakiye ve kayıt bütünlüğünü korumak için anonimleştirilmiş kullanıcıyla ilişkilendirilebilir.'],
