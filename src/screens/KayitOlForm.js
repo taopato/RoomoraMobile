@@ -4,6 +4,8 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view
 import { useTheme } from '../shared/theme/ThemeProvider';
 import PasswordInput from '../shared/ui/PasswordInput';
 import { authApi } from '../services/api';
+import { useCompleteAuth } from '../context/useCompleteAuth';
+import SocialAuthButtons from '../components/SocialAuthButtons';
 import {
   PASSWORD_RULES_TEXT,
   normalizeEmail,
@@ -14,7 +16,8 @@ import { Text, TextInput, Alert } from '../shared/i18n';
 
 import { TouchableOpacity } from '../shared/i18n';
 
-const RegisterScreen = ({ navigation }) => {
+const RegisterScreen = ({ navigation, route }) => {
+  const completeAuth = useCompleteAuth(route);
   const { theme } = useTheme();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
@@ -172,9 +175,11 @@ const RegisterScreen = ({ navigation }) => {
             )}
           </TouchableOpacity>
 
+          <SocialAuthButtons onAuthenticated={completeAuth} register disabled={loading} />
+
           <TouchableOpacity
             style={[styles.btn, { backgroundColor: theme.colors.neutral?.[200] }]}
-            onPress={() => navigation.navigate('Login')}
+            onPress={() => navigation.navigate('Login', route?.params)}
             activeOpacity={0.85}
           >
             <Text style={[styles.btnText, { color: theme.colors.text.primary }]}>Giriş Yap</Text>

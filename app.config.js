@@ -2,6 +2,8 @@ module.exports = ({ config }) => {
   const expoConfig = config || {};
   const extra = expoConfig.extra || {};
   const plugins = expoConfig.plugins || [];
+  const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? extra.GOOGLE_IOS_CLIENT_ID;
+  const googleIosUrlScheme = googleIosClientId?.split('.').reverse().join('.');
 
   return {
     ...expoConfig,
@@ -16,6 +18,10 @@ module.exports = ({ config }) => {
       'expo-web-browser',
       'expo-font',
       'expo-apple-authentication',
+      ...(googleIosUrlScheme ? [[
+        '@react-native-google-signin/google-signin',
+        { iosUrlScheme: googleIosUrlScheme },
+      ]] : []),
       [
         'expo-secure-store',
         {
@@ -57,7 +63,7 @@ module.exports = ({ config }) => {
       ...extra,
       EXPO_PUBLIC_API_URL: process.env.EXPO_PUBLIC_API_URL ?? extra.EXPO_PUBLIC_API_URL,
       GOOGLE_WEB_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_WEB_CLIENT_ID ?? extra.GOOGLE_WEB_CLIENT_ID,
-      GOOGLE_IOS_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? extra.GOOGLE_IOS_CLIENT_ID,
+      GOOGLE_IOS_CLIENT_ID: googleIosClientId,
       GOOGLE_ANDROID_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_ANDROID_CLIENT_ID ?? extra.GOOGLE_ANDROID_CLIENT_ID,
       GOOGLE_EXPO_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_EXPO_CLIENT_ID ?? extra.GOOGLE_EXPO_CLIENT_ID,
     },
