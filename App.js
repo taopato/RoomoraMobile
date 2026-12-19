@@ -340,6 +340,7 @@ export default function App() {
     HankenGrotesk_600SemiBold,
     HankenGrotesk_700Bold,
     HankenGrotesk_800ExtraBold,
+    GoogleSans_500Medium: require('./src/assets/GoogleSans_500Medium.ttf'),
   });
 
   // Font yüklenemezse sistem fontuyla devam et; splash'ta takılma

@@ -1,19 +1,44 @@
 import React, { useEffect, useRef, useState } from 'react';
-import { Platform, StyleSheet, View } from 'react-native';
+import { Image, Platform, StyleSheet, View } from 'react-native';
 import Constants from 'expo-constants';
 import * as AuthSession from 'expo-auth-session';
 import * as WebBrowser from 'expo-web-browser';
 import * as Google from 'expo-auth-session/providers/google';
 import * as AppleAuthentication from 'expo-apple-authentication';
 import { Alert, Text, TouchableOpacity } from '../shared/i18n';
-import { useTheme } from '../shared/theme/ThemeProvider';
 import { GOOGLE_CLIENT_IDS } from '../shared/config/env';
 import { authApi } from '../services/api';
 
 WebBrowser.maybeCompleteAuthSession();
 
+const SOCIAL_BUTTON_HEIGHT = 48;
+const SOCIAL_BUTTON_RADIUS = 12;
+
+function GoogleButton({ disabled, onPress, register }) {
+  const label = register ? 'Google ile hesap oluştur' : 'Google ile giriş yap';
+
+  return (
+    <TouchableOpacity
+      accessibilityRole="button"
+      accessibilityLabel={label}
+      accessibilityState={{ disabled }}
+      activeOpacity={0.85}
+      disabled={disabled}
+      onPress={onPress}
+      style={[styles.googleButton, disabled && styles.googleDisabled]}
+    >
+      <Image
+        accessible={false}
+        source={require('../assets/google-g.png')}
+        resizeMode="contain"
+        style={styles.googleIcon}
+      />
+      <Text style={styles.googleText}>{label}</Text>
+    </TouchableOpacity>
+  );
+}
+
 function WebGoogleButton({ disabled, run, onSuccess, register }) {
-  const { theme } = useTheme();
   const [request, , promptAsync] = Google.useIdTokenAuthRequest({
     webClientId: GOOGLE_CLIENT_IDS.web,
     redirectUri: AuthSession.makeRedirectUri({ scheme: 'roomora', path: 'oauthredirect' }),
@@ -21,8 +46,8 @@ function WebGoogleButton({ disabled, run, onSuccess, register }) {
   });
 
   return (
-    <TouchableOpacity
-      style={[styles.webGoogle, { borderColor: theme.colors.neutral[200], backgroundColor: theme.colors.background }]}
+    <GoogleButton
+      register={register}
       onPress={() => run('google', async () => {
         const response = await promptAsync();
         if (response.type === 'cancel' || response.type === 'dismiss') return;
@@ -32,26 +57,17 @@ function WebGoogleButton({ disabled, run, onSuccess, register }) {
         await onSuccess(idToken);
       })}
       disabled={!request || disabled}
-      activeOpacity={0.85}
-    >
-      <Text style={[styles.googleIcon, { color: theme.colors.primary[600] }]}>G</Text>
-      <Text style={[styles.googleText, { color: theme.colors.text.primary }]}>
-        {register ? 'Google ile hesap oluştur' : 'Google ile giriş yap'}
-      </Text>
-    </TouchableOpacity>
+    />
   );
 }
 
-function NativeGoogleButton({ disabled, run, onSuccess }) {
-  const { GoogleSignin, GoogleSigninButton } = require('@react-native-google-signin/google-signin');
-
+function NativeGoogleButton({ disabled, run, onSuccess, register }) {
   return (
-    <GoogleSigninButton
-      style={styles.nativeGoogle}
-      size={GoogleSigninButton.Size.Wide}
-      color={GoogleSigninButton.Color.Light}
+    <GoogleButton
+      register={register}
       disabled={disabled}
       onPress={() => run('google', async () => {
+        const { GoogleSignin } = require('@react-native-google-signin/google-signin');
         GoogleSignin.configure({
           webClientId: GOOGLE_CLIENT_IDS.web,
           iosClientId: GOOGLE_CLIENT_IDS.ios,
@@ -129,11 +145,11 @@ export default function SocialAuthButtons({ onAuthenticated, register = false, d
 
   if (!googleReady && !appleAvailable) return null;
 
-  const GoogleButton = isWeb ? WebGoogleButton : NativeGoogleButton;
+  const GoogleSignIn = isWeb ? WebGoogleButton : NativeGoogleButton;
   return (
     <View>
       {googleReady && (
-        <GoogleButton disabled={disabled || busy} run={run} onSuccess={handleGoogle} register={register} />
+        <GoogleSignIn disabled={disabled || busy} run={run} onSuccess={handleGoogle} register={register} />
       )}
       {Platform.OS === 'ios' && appleAvailable && (
         <View pointerEvents={disabled || busy ? 'none' : 'auto'} style={styles.apple}>
@@ -142,7 +158,7 @@ export default function SocialAuthButtons({ onAuthenticated, register = false, d
               ? AppleAuthentication.AppleAuthenticationButtonType.SIGN_UP
               : AppleAuthentication.AppleAuthenticationButtonType.SIGN_IN}
             buttonStyle={AppleAuthentication.AppleAuthenticationButtonStyle.BLACK}
-            cornerRadius={12}
+            cornerRadius={SOCIAL_BUTTON_RADIUS}
             style={styles.appleButton}
             onPress={handleApple}
           />
@@ -153,19 +169,31 @@ export default function SocialAuthButtons({ onAuthenticated, register = false, d
 }
 
 const styles = StyleSheet.create({
-  nativeGoogle: { width: '100%', height: 52, marginTop: 10, alignSelf: 'center' },
   apple: { marginTop: 12 },
-  appleButton: { height: 48, width: '100%' },
-  webGoogle: {
+  appleButton: { height: SOCIAL_BUTTON_HEIGHT, width: '100%' },
+  googleButton: {
+    width: '100%',
+    minHeight: SOCIAL_BUTTON_HEIGHT,
     marginTop: 12,
+    paddingHorizontal: Platform.OS === 'ios' ? 16 : 12,
+    paddingVertical: 8,
     borderWidth: 1,
-    borderRadius: 12,
-    minHeight: 48,
+    borderColor: '#747775',
+    borderRadius: SOCIAL_BUTTON_RADIUS,
+    backgroundColor: '#FFFFFF',
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'center',
-    gap: 10,
+    gap: Platform.OS === 'ios' ? 12 : 10,
   },
-  googleIcon: { fontSize: 20, fontWeight: '900' },
-  googleText: { fontSize: 15, fontWeight: '700' },
+  googleDisabled: { opacity: 0.55 },
+  googleIcon: { width: 18, height: 18 },
+  googleText: {
+    color: '#1F1F1F',
+    fontFamily: 'GoogleSans_500Medium',
+    fontSize: 14,
+    lineHeight: 20,
+    textAlign: 'center',
+    flexShrink: 1,
+  },
 });
