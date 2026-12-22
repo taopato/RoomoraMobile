@@ -151,6 +151,11 @@ const GirisYap = ({ navigation, route }) => {
                 Davet: {invitationEmail}
               </Text>
             )}
+            {!invitationEmail && !!route?.params?.invitationToken && (
+              <Text style={[styles.inviteNote, { color: theme.colors.success[700], backgroundColor: theme.colors.success[50] }]}>
+                Giriş yapınca gruba katılacaksın
+              </Text>
+            )}
           </View>
 
           <View
@@ -216,6 +221,11 @@ const GirisYap = ({ navigation, route }) => {
                 Hesabın yok mu? Kayıt ol
               </Text>
             </TouchableOpacity>
+            {!route?.params?.invitationToken && (
+              <TouchableOpacity onPress={() => navigation.navigate('DavetiyeKabul')}>
+                <Text style={[styles.link, { color: theme.colors.primary[600] }]}>Davet kodum var</Text>
+              </TouchableOpacity>
+            )}
           </View>
         </View>
       </KeyboardAwareScreen>

@@ -34,9 +34,17 @@ export default function YeniEvGrubu({ navigation }) {
       const response = await houseApi.createHouse({ name: value, creatorUserId: Number(user.id), groupType });
       const house = response?.data?.data ?? response?.data ?? {};
       if (house?.id) await setDefaultHouseId(house.id, house.name || value, house.groupType || groupType);
-      Alert.alert(groupType === 'Trip' ? 'Gezi oluşturuldu' : 'Ev oluşturuldu', `${value} artık kullanıma hazır.`, [
-        { text: 'Tamam', onPress: () => navigation.navigate('MainTabs') },
-      ]);
+      Alert.alert(groupType === 'Trip' ? 'Gezi oluşturuldu' : 'Ev oluşturuldu', 'Şimdi arkadaşlarını davet et, harcamaları birlikte takip edin.', [
+        { text: 'Sonra', style: 'cancel', onPress: () => navigation.navigate('MainTabs') },
+        {
+          text: 'Davet Et',
+          onPress: () => {
+            const routes = [{ name: 'MainTabs' }];
+            if (house?.id) routes.push({ name: 'DavetEt', params: { houseId: house.id, houseName: house.name || value } });
+            navigation.reset({ index: routes.length - 1, routes });
+          },
+        },
+      ], { cancelable: false });
     } catch (error) {
       Alert.alert('Grup oluşturulamadı', error?.response?.data?.message || 'Lütfen tekrar dene.');
     } finally {

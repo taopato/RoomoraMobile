@@ -54,8 +54,20 @@ import { ANYONE, matchesPeople, normalizeParticipants, shownAmount } from '../sr
 import { getLocale, setActiveLanguage, translate } from '../src/shared/i18n/runtime.js';
 import { compareVersions, getRequiredUpdate } from '../src/shared/version/requiredUpdate.js';
 import { parseApiDate } from '../src/shared/format/date.js';
+import { buildInviteMessage, formatInviteCode, isInviteCode, normalizeInviteCode } from '../src/utils/inviteLink.js';
 
 setActiveLanguage('tr');
+
+// Davet kodu: boşluklu, tireli ve link olarak yapıştırılmış hali aynı koda çıkar
+assert.equal(normalizeInviteCode(' abcd-2345 '), 'ABCD2345');
+assert.equal(normalizeInviteCode('https://roomora.takosware.com/davet/ABCD2345?x=1'), 'ABCD2345');
+assert.equal(normalizeInviteCode('roomora://davetiye-kabul?token=ABCD2345&houseId=3'), 'ABCD2345');
+assert.equal(formatInviteCode('ABCD2345'), 'ABCD 2345');
+assert.equal(isInviteCode('ABCD 2345'), true);
+assert.equal(isInviteCode('ABC'), false);
+assert.equal(isInviteCode('0123456789ABCDEF'), true);
+const inviteMessage = buildInviteMessage({ link: 'https://roomora.takosware.com/davet/ABCD2345', code: 'ABCD2345', groupName: 'Kadıköy Evi' });
+assert.ok(inviteMessage.includes('"Kadıköy Evi" grubumuza') && inviteMessage.includes('/davet/ABCD2345') && inviteMessage.includes('ABCD 2345'));
 
 assert.equal(compareVersions('1.0.1', '1.0.2'), -1);
 assert.equal(compareVersions('1.0.2', '1.0.2'), 0);

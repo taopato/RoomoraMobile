@@ -46,6 +46,8 @@ const RegisterScreen = ({ navigation, route }) => {
           email: normalizedEmail,
           fullName: fullName.trim(),
           password,
+          invitationToken: route?.params?.invitationToken,
+          invitationHouseId: route?.params?.invitationHouseId,
         });
       } else {
         Alert.alert('Hata', 'Kod gönderilemedi.');

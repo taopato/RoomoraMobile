@@ -3,7 +3,7 @@ import { StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { authApi } from '../../services/api';
-import { useAuth } from '../../context/AuthContext';
+import { useCompleteAuth } from '../../context/useCompleteAuth';
 import { useTheme } from '../../shared/theme/ThemeProvider';
 import { isSixDigitCode, isStrongPassword, isValidEmail, normalizeEmail, PASSWORD_RULES_TEXT } from '../../shared/validation/authValidation';
 import { PageHeader, PrimaryButton } from '../../shared/ui/roomora/CanonicalUI';
@@ -102,7 +102,7 @@ export function ResetPasswordScreen({ route, navigation }) {
 }
 
 export function VerificationScreen({ route, navigation }) {
-  const { login } = useAuth();
+  const completeAuth = useCompleteAuth(route);
   const { email, fullName, password } = route?.params || {};
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
@@ -120,7 +120,7 @@ export function VerificationScreen({ route, navigation }) {
     try {
       const response = await authApi.verifyCodeAndRegister(email, code, fullName, password);
       const payload = response?.data;
-      if (payload?.token && payload?.user) await login(payload.user, payload.token, payload.refreshToken);
+      if (payload?.token && payload?.user) await completeAuth({ user: payload.user, token: payload.token, refreshToken: payload.refreshToken });
       else navigation.navigate('Login');
     } catch (error) {
       Alert.alert('Doğrulama başarısız', error?.response?.data?.message ?? 'Kod geçersiz veya süresi dolmuş olabilir.');

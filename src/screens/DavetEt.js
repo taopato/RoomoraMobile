@@ -1,5 +1,5 @@
-import React, { useMemo, useState } from 'react';
-import { StyleSheet, View } from 'react-native';
+import React, { useCallback, useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Linking, Platform, Share, StyleSheet, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { houseApi } from '../services/api';
@@ -8,7 +8,8 @@ import { useTheme } from '../shared/theme/ThemeProvider';
 import { shadow } from '../shared/ui/shadow';
 import KeyboardAwareScreen from '../shared/ui/KeyboardAwareScreen';
 
-import { Alert, Text, TextInput } from '../shared/i18n';
+import { buildInviteMessage, formatInviteCode } from '../utils/inviteLink';
+import { Alert, getActiveLanguage, getLocale, Text, TextInput } from '../shared/i18n';
 
 import { TouchableOpacity } from '../shared/i18n';
 
@@ -21,6 +22,55 @@ export default function DavetEt({ navigation, route }) {
   const houseName = route?.params?.houseName || user?.defaultHouseName || 'Aktif Ev';
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
+  const [invite, setInvite] = useState(null);
+  const [inviteLoading, setInviteLoading] = useState(true);
+  const [inviteError, setInviteError] = useState('');
+
+  const loadInvite = useCallback(async (renew = false) => {
+    if (!houseId) {
+      setInviteError('Önce bir grup seç.');
+      setInviteLoading(false);
+      return;
+    }
+    setInviteLoading(true);
+    setInviteError('');
+    try {
+      const response = await houseApi.createInviteLink(houseId, renew);
+      setInvite(response?.data ?? null);
+    } catch (error) {
+      setInviteError(error?.response?.data?.message || 'Davet linki hazırlanamadı. Bağlantını kontrol et.');
+    } finally {
+      setInviteLoading(false);
+    }
+  }, [houseId]);
+
+  useEffect(() => { loadInvite(); }, [loadInvite]);
+
+  const inviteMessage = () => buildInviteMessage({
+    link: invite.link,
+    code: invite.code,
+    groupName: route?.params?.houseName || user?.defaultHouseName,
+    language: getActiveLanguage(),
+  });
+
+  const shareAnywhere = () => Share.share({ message: inviteMessage() }).catch(() => {});
+
+  const shareOnWhatsApp = async () => {
+    const text = encodeURIComponent(inviteMessage());
+    try {
+      await Linking.openURL(Platform.OS === 'web' ? `https://wa.me/?text=${text}` : `whatsapp://send?text=${text}`);
+    } catch {
+      // WhatsApp yüklü değilse telefonun paylaşım menüsü açılır
+      shareAnywhere();
+    }
+  };
+
+  const confirmRenew = () => {
+    Alert.alert('Linki yenile', 'Daha önce paylaştığın link ve kod artık çalışmaz. Yenisi oluşturulsun mu?', [
+      { text: 'Vazgeç', style: 'cancel' },
+      { text: 'Yenile', style: 'destructive', onPress: () => loadInvite(true) },
+    ]);
+  };
 
   const sendInvite = async () => {
     const cleanEmail = email.trim().toLowerCase();
@@ -57,12 +107,47 @@ export default function DavetEt({ navigation, route }) {
           <Text style={styles.eyebrow}>{houseName}</Text>
           <Text style={styles.title}>Eve yeni kişi ekle</Text>
           <Text style={styles.subtitle}>
-            Davet bağlantısı e-posta ile gönderilir. Kabul eden kişi bu eve otomatik olarak katılır.
+            Linki ev arkadaşlarına gönder. Dokunan herkes bu gruba katılabilir.
           </Text>
         </View>
 
+        <View style={[styles.card, styles.linkCard]}>
+          {inviteLoading ? (
+            <ActivityIndicator color={theme.colors.primary[600]} style={styles.linkLoading} />
+          ) : inviteError ? (
+            <>
+              <Text style={styles.linkHint}>{inviteError}</Text>
+              <TouchableOpacity style={styles.secondaryButton} onPress={() => loadInvite()} activeOpacity={0.86}>
+                <Text style={styles.secondaryText}>Tekrar Dene</Text>
+              </TouchableOpacity>
+            </>
+          ) : invite ? (
+            <>
+              <TouchableOpacity style={styles.whatsappButton} onPress={shareOnWhatsApp} activeOpacity={0.86}>
+                <Ionicons name="logo-whatsapp" size={22} color="#ffffff" />
+                <Text style={styles.primaryText}>WhatsApp'tan gönder</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={styles.secondaryButton} onPress={shareAnywhere} activeOpacity={0.86}>
+                <Text style={styles.secondaryText}>Başka uygulamayla paylaş</Text>
+              </TouchableOpacity>
+              <View style={styles.codeRow}>
+                <Text style={styles.linkHint}>Davet kodu</Text>
+                <Text style={styles.codeText} selectable>{formatInviteCode(invite.code)}</Text>
+              </View>
+              <View style={styles.codeFooter}>
+                <Text style={styles.linkHint}>
+                  {'Son gün: '}{new Date(invite.expiresAt).toLocaleDateString(getLocale(), { day: 'numeric', month: 'long' })}
+                </Text>
+                <TouchableOpacity onPress={confirmRenew} style={styles.renewButton} activeOpacity={0.7}>
+                  <Text style={styles.renewText}>Linki yenile</Text>
+                </TouchableOpacity>
+              </View>
+            </>
+          ) : null}
+        </View>
+
         <View style={styles.card}>
-          <Text style={styles.label}>E-posta adresi</Text>
+          <Text style={styles.label}>E-postayla davet et</Text>
           <TextInput
             style={styles.input}
             placeholder="ornek@email.com"
@@ -72,11 +157,8 @@ export default function DavetEt({ navigation, route }) {
             autoCapitalize="none"
             keyboardType="email-address"
           />
-          <TouchableOpacity style={styles.primaryButton} onPress={sendInvite} disabled={loading} activeOpacity={0.86}>
-            <Text style={styles.primaryText}>{loading ? 'Gönderiliyor...' : 'Daveti Gönder'}</Text>
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.secondaryButton} onPress={() => navigation.goBack()} activeOpacity={0.86}>
-            <Text style={styles.secondaryText}>Vazgeç</Text>
+          <TouchableOpacity style={styles.secondaryButton} onPress={sendInvite} disabled={loading} activeOpacity={0.86}>
+            <Text style={styles.secondaryText}>{loading ? 'Gönderiliyor...' : 'Daveti Gönder'}</Text>
           </TouchableOpacity>
         </View>
       </KeyboardAwareScreen>
@@ -177,14 +259,31 @@ const makeStyles = (theme, insets) =>
       minHeight: 54,
       paddingHorizontal: 16,
     },
-    primaryButton: {
+    linkCard: { marginBottom: 18 },
+    linkLoading: { marginVertical: 40 },
+    linkHint: { color: theme.colors.text.secondary, fontSize: 14, lineHeight: 20 },
+    whatsappButton: {
       alignItems: 'center',
-      backgroundColor: theme.colors.primary[600],
+      backgroundColor: '#128C7E',
       borderRadius: 8,
+      flexDirection: 'row',
+      gap: 10,
       justifyContent: 'center',
       minHeight: 54,
       marginBottom: 12,
     },
+    codeRow: {
+      alignItems: 'center',
+      flexDirection: 'row',
+      flexWrap: 'wrap',
+      gap: 8,
+      justifyContent: 'space-between',
+      marginTop: 18,
+    },
+    codeText: { color: theme.colors.text.primary, fontSize: 22, fontWeight: '900', letterSpacing: 2 },
+    codeFooter: { alignItems: 'center', flexDirection: 'row', justifyContent: 'space-between' },
+    renewButton: { justifyContent: 'center', minHeight: 44 },
+    renewText: { color: theme.colors.primary[700], fontSize: 14, fontWeight: '800' },
     primaryText: {
       color: '#ffffff',
       fontSize: 16,
