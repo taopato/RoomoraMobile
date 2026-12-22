@@ -259,7 +259,7 @@ function ThemedNavigator() {
             <Stack.Screen name="ForgotPasswordScreen" component={ForgotPasswordScreen} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="ResetPasswordScreen" component={ResetPasswordScreen} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="VerificationScreen" component={VerificationScreen} options={{ title: '', headerShown: false }} />
-            <Stack.Screen name="DavetiyeKabul" component={DavetiyeKabul} options={{ title: 'Davet Kabul Et', headerShown: false }} />
+            <Stack.Screen name="DavetiyeKabul" navigationKey="guest" component={DavetiyeKabul} options={{ title: 'Davet Kabul Et', headerShown: false }} />
           </>
         ) : (
           <>
@@ -286,7 +286,8 @@ function ThemedNavigator() {
             <Stack.Screen name="FisGecmisi" component={FisGecmisi} options={{ title: '', headerShown: false, fullScreenGestureEnabled: false }} />
             <Stack.Screen name="YeniEvGrubu" component={YeniEvGrubu} options={{ title: '', headerShown: false }} />
             <Stack.Screen name="DavetEt" component={DavetEt} options={{ title: 'Arkadaş Davet Et', headerShown: false }} />
-            <Stack.Screen name="DavetiyeKabul" component={DavetiyeKabul} options={{ title: 'Davet Kabul Et', headerShown: false }} />
+            {/* Ayrı anahtar: giriş yapınca davet ekranı kapanır, ana sayfa açılır */}
+            <Stack.Screen name="DavetiyeKabul" navigationKey="user" component={DavetiyeKabul} options={{ title: 'Davet Kabul Et', headerShown: false }} />
             <Stack.Screen
               name="FaturaEkle"
               component={FaturaEkle}

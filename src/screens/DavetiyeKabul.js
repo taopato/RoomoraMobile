@@ -4,6 +4,7 @@ import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view
 import { Ionicons } from '@expo/vector-icons';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { authApi, houseApi } from '../services/api';
+import { isInviteCode, normalizeInviteCode } from '../utils/inviteLink';
 import { useAuth } from '../context/AuthContext';
 import { useTheme } from '../shared/theme/ThemeProvider';
 import { shadow } from '../shared/ui/shadow';
@@ -33,7 +34,11 @@ export default function DavetiyeKabul({ navigation, route }) {
   const { user, login, logout, setDefaultHouseId } = useAuth();
   const webParams = useMemo(getInviteParams, []);
 
-  const token = route?.params?.token || webParams.token || route?.params?.invitationToken || '';
+  const [enteredCode, setEnteredCode] = useState('');
+  const [codeInput, setCodeInput] = useState('');
+  const token = normalizeInviteCode(
+    route?.params?.token || webParams.token || route?.params?.invitationToken || enteredCode
+  );
   const houseId = Number(route?.params?.houseId || route?.params?.invitationHouseId || webParams.houseId || 0);
   const invitedEmail = route?.params?.email || route?.params?.invitationEmail || webParams.email || '';
 
@@ -43,6 +48,20 @@ export default function DavetiyeKabul({ navigation, route }) {
   const [confirm, setConfirm] = useState('');
   const [loading, setLoading] = useState(false);
   const [joining, setJoining] = useState(false);
+
+  const authParams = {
+    invitationToken: token,
+    invitationHouseId: houseId,
+    invitationEmail: invitedEmail,
+  };
+
+  const submitCode = () => {
+    if (!isInviteCode(codeInput)) {
+      Alert.alert('Kodu kontrol et', 'Davet kodu 8 karakterdir. Linki de yapıştırabilirsin.');
+      return;
+    }
+    setEnteredCode(normalizeInviteCode(codeInput));
+  };
 
   const finishJoin = async (joinedHouseId) => {
     const safeHouseId = Number(joinedHouseId || houseId || 0);
@@ -143,19 +162,32 @@ export default function DavetiyeKabul({ navigation, route }) {
 
         <View style={styles.heroCard}>
           <Text style={styles.eyebrow}>Roomora</Text>
-          <Text style={styles.title}>Bu eve davet edildiniz</Text>
+          <Text style={styles.title}>{token ? 'Bu eve davet edildiniz' : 'Davet kodunu gir'}</Text>
           <Text style={styles.subtitle}>
-            Daveti mevcut hesabınızla kabul edebilir veya yeni hesap oluşturup eve katılabilirsiniz.
+            {token
+              ? 'Daveti mevcut hesabınızla kabul edebilir veya yeni hesap oluşturup eve katılabilirsiniz.'
+              : 'Kod, ev arkadaşının gönderdiği WhatsApp mesajında yazar.'}
           </Text>
           {!!invitedEmail && <Text style={styles.inviteEmail}>{invitedEmail}</Text>}
         </View>
 
         {!token && (
           <View style={styles.card}>
-            <Text style={styles.sectionTitle}>Davet linki geçersiz</Text>
-            <Text style={styles.helpText}>Link eksik, hatalı ya da süresi dolmuş olabilir.</Text>
-            <TouchableOpacity style={styles.primaryButton} onPress={() => navigation.navigate('Login')}>
-              <Text style={styles.primaryText}>Giriş sayfasına dön</Text>
+            <TextInput
+              style={[styles.input, styles.codeInput]}
+              placeholder="ABCD 2345"
+              placeholderTextColor={theme.colors.text.disabled}
+              accessibilityLabel="Davet kodu"
+              value={codeInput}
+              onChangeText={setCodeInput}
+              autoCapitalize="characters"
+              autoCorrect={false}
+              autoFocus
+              returnKeyType="done"
+              onSubmitEditing={submitCode}
+            />
+            <TouchableOpacity style={styles.primaryButton} onPress={submitCode}>
+              <Text style={styles.primaryText}>Devam et</Text>
             </TouchableOpacity>
           </View>
         )}
@@ -173,11 +205,7 @@ export default function DavetiyeKabul({ navigation, route }) {
                   style={styles.outlineButton}
                   onPress={async () => {
                     await logout();
-                    navigation.navigate('Login', {
-                      invitationToken: token,
-                      invitationHouseId: houseId,
-                      invitationEmail: invitedEmail,
-                    });
+                    navigation.navigate('Login', authParams);
                   }}
                 >
                   <Text style={styles.outlineText}>Hesabı değiştir</Text>
@@ -198,18 +226,22 @@ export default function DavetiyeKabul({ navigation, route }) {
               <Text style={styles.helpText}>Giriş yaptıktan sonra davet otomatik olarak hesabınızla eşleşir.</Text>
               <TouchableOpacity
                 style={styles.outlineButton}
-                onPress={() =>
-                  navigation.navigate('Login', {
-                    invitationToken: token,
-                    invitationHouseId: houseId,
-                    invitationEmail: invitedEmail,
-                  })
-                }
+                onPress={() => navigation.navigate('Login', authParams)}
               >
                 <Text style={styles.outlineText}>Hesabımla giriş yap</Text>
               </TouchableOpacity>
             </View>
 
+            {/* Paylaşılan linkte adres doğrulanmadığı için kayıt normal akıştan (e-posta kodu, Google, Apple) geçer */}
+            {!invitedEmail ? (
+              <View style={styles.card}>
+                <Text style={styles.sectionTitle}>Yeni hesap oluştur</Text>
+                <Text style={styles.helpText}>Hesabın açılınca gruba otomatik olarak katılırsın.</Text>
+                <TouchableOpacity style={styles.primaryButton} onPress={() => navigation.navigate('SignupScreen', authParams)}>
+                  <Text style={styles.primaryText}>Hesap oluştur ve katıl</Text>
+                </TouchableOpacity>
+              </View>
+            ) : (
             <View style={styles.card}>
               <Text style={styles.sectionTitle}>Yeni hesap oluştur</Text>
               <TextInput
@@ -254,6 +286,7 @@ export default function DavetiyeKabul({ navigation, route }) {
                 )}
               </TouchableOpacity>
             </View>
+            )}
           </>
         )}
       </KeyboardAwareScrollView>
@@ -333,6 +366,7 @@ const makeStyles = (theme, insets) =>
       fontSize: 15,
       lineHeight: 22,
     },
+    codeInput: { fontSize: 22, fontWeight: '800', letterSpacing: 2, textAlign: 'center' },
     inviteEmail: {
       alignSelf: 'flex-start',
       backgroundColor: 'rgba(255,255,255,0.14)',

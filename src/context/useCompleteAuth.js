@@ -1,6 +1,7 @@
 import { useAuth, favoriteHouseStorageKey } from '../context/AuthContext';
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { houseApi } from '../services/api';
+import { Alert } from '../shared/i18n';
 
 export function useCompleteAuth(route) {
   const { login, setDefaultHouseId } = useAuth();
@@ -13,7 +14,8 @@ export function useCompleteAuth(route) {
     await login(user, token, refreshToken);
 
     const invitationToken = route?.params?.invitationToken;
-    if (invitationToken) {
+    // Davet geçersizse giriş yine geçerlidir; kullanıcıya yalnız davetin sonucu söylenir
+    if (invitationToken) try {
       const response = await houseApi.acceptInvitation(invitationToken);
       const joinedHouseId = Number(
         response?.data?.houseId ||
@@ -31,6 +33,8 @@ export function useCompleteAuth(route) {
           await setDefaultHouseId(joinedHouseId);
         }
       }
+    } catch (error) {
+      Alert.alert('Gruba katılamadın', error?.response?.data?.message || 'Davet linkine tekrar dokunmayı dene.');
     }
 
     const userId = Number(user?.id ?? user?.userId ?? 0);

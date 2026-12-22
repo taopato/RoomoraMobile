@@ -289,6 +289,8 @@ export const houseApi = {
   getById: (id) => api.get(`/Houses/${id}`),
   removeMember: (houseId, userId) => api.delete(`/Houses/${houseId}/members/${userId}`),
   sendInvitation: (houseId, email) => api.post(`/Houses/${houseId}/invitations`, { email }),
+  // WhatsApp vb. ile paylaşılan davet; süresi dolmamışsa aynı link döner
+  createInviteLink: (houseId, renew = false) => api.post(`/Houses/${houseId}/invitations/link`, { renew }),
   acceptInvitation: (userIdOrInvitationCode, invitationCode) => {
     if (invitationCode == null) {
       return api.post('/Houses/AcceptInvitation', { invitationCode: userIdOrInvitationCode });
