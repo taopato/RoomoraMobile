@@ -43,6 +43,7 @@
     "expo": "~57.0.34",
     "expo-apple-authentication": "~57.0.2",
     "expo-auth-session": "~57.0.17",
+    "expo-build-properties": "~57.0.24",
     "expo-constants": "~57.0.10",
     "expo-dev-client": "~57.0.22",
     "expo-device": "~57.0.2",
