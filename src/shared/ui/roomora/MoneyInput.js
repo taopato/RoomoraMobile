@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState } from 'react';
 import { Platform, StyleSheet, View } from 'react-native';
 import { useTheme } from '../../theme/ThemeProvider';
 
@@ -17,6 +17,15 @@ export default function MoneyInput({
   const { theme } = useTheme();
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const [focused, setFocused] = useState(false);
+  const inputRef = useRef(null);
+
+  const handleFocus = () => {
+    setFocused(true);
+    // Android'de selectTextOnFocus seçimi ilk rakam yazılınca yapıyor ve ikinci rakam ilkini siliyor (2-5-0 → 50).
+    // Bu yüzden orada dolu tutarı odaklanınca kendimiz seçiyoruz.
+    const length = String(value ?? '').length;
+    if (Platform.OS === 'android' && length > 0) inputRef.current?.setSelection(0, length);
+  };
 
   return (
     <View style={styles.container}>
@@ -24,6 +33,7 @@ export default function MoneyInput({
       <View style={[styles.row, focused && styles.rowFocused]}>
         <Text style={styles.currency}>₺</Text>
         <TextInput
+          ref={inputRef}
           testID={testID}
           style={[styles.input, Platform.OS === 'android' && styles.androidInput, Platform.OS === 'web' && styles.webInput]}
           value={value}
@@ -39,8 +49,8 @@ export default function MoneyInput({
           autoFocus={autoFocus}
           inputAccessoryViewID={inputAccessoryViewID}
           maxLength={14}
-          selectTextOnFocus
-          onFocus={() => setFocused(true)}
+          selectTextOnFocus={Platform.OS !== 'android'}
+          onFocus={handleFocus}
           onBlur={() => setFocused(false)}
           accessibilityLabel={label.toLocaleLowerCase(getLocale())}
         />
