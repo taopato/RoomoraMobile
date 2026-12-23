@@ -16,6 +16,7 @@ import {
 import { formatMoneyEdit, formatMoneyInput, parseMoneyInput } from '../src/shared/format/money.js';
 import { normalizeExpenseCategoryKey } from '../src/constants/ExpenseEnums.js';
 import { getTokenUserId, isTokenExpired, normalizeAuthUser } from '../src/shared/auth/session.js';
+import { nextReviewState } from '../src/utils/storeReviewRules.js';
 import { getPaymentOutcome } from '../src/shared/finance/paymentOutcome.js';
 import { extractDetectedTotalFromRawText, getReceiptQuantityHint, getReceiptQuantityIssues, normalizeReceiptItems, receiptTotalsMatch, resolveReceiptItems } from '../src/utils/receiptParser.js';
 import {
@@ -520,6 +521,29 @@ assert.equal(buildMissingBillReminderText([], 'aralık'), null);
   const week = mergeWeek(plan, null, true);
   assert.deepEqual(week[0].meals.map((row) => row.meal), ['aksam', 'tatli']);
   assert.equal(defaultPreferences().dessertsPerWeek, 0);
+}
+
+// Mağaza puanı: yeni kullanıcıya sorulmaz, kullanana bir kez sorulur, 120 gün boyunca tekrar sorulmaz.
+{
+  const day = 24 * 60 * 60 * 1000;
+  const start = Date.UTC(2026, 11, 23);
+  let state = {};
+  for (let i = 0; i < 10; i += 1) {
+    const step = nextReviewState(state, start + i * 1000);
+    assert.equal(step.shouldAsk, false);
+    state = step.state;
+  }
+  const asked = nextReviewState(state, start + 4 * day);
+  assert.equal(asked.shouldAsk, true);
+  state = asked.state;
+  for (let i = 0; i < 20; i += 1) {
+    const step = nextReviewState(state, start + (5 + i) * day);
+    assert.equal(step.shouldAsk, false);
+    state = step.state;
+  }
+  assert.equal(nextReviewState(state, start + 125 * day).shouldAsk, true);
+  assert.equal(nextReviewState({ firstAt: start, count: 1 }, start + 30 * day).shouldAsk, false);
+  assert.equal(nextReviewState(null, start).shouldAsk, false);
 }
 
 console.log('Roomora domain tests passed.');

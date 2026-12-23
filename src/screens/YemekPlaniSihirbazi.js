@@ -35,6 +35,7 @@ import {
   toggleMeal,
   weekRangeLabel,
 } from '../utils/mealPlan';
+import FoodPhoto from '../components/FoodPhoto';
 
 const STEPS = [
   { id: 'who', title: 'Kimin için?', subtitle: 'Kişisel plan ya da ev arkadaşlarınla ortak menü' },
@@ -413,7 +414,7 @@ export default function YemekPlaniSihirbazi({ navigation, route }) {
                       activeOpacity={0.86}
                       accessibilityLabel={option.label}
                     >
-                      <Text style={styles.cuisineEmoji}>{option.emoji}</Text>
+                      <FoodPhoto id={option.id} emoji={option.emoji} color={option.color} emojiSize={30} style={styles.cuisinePhoto} />
                       <Text style={styles.cuisineTitle} numberOfLines={1}>{option.label}</Text>
                       <Text style={styles.cuisineHint} numberOfLines={2}>{count ? `${count} tarif · ${option.hint}` : option.hint}</Text>
                       {active ? (
@@ -715,8 +716,8 @@ const makeStyles = (theme, insets) => StyleSheet.create({
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cuisineGrid: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   cuisineCard: { width: '48.5%', padding: 10, borderRadius: theme.radius.md, borderWidth: 2, minHeight: 92 },
-  cuisineEmoji: { fontSize: 26 },
-  cuisineTitle: { marginTop: 4, color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 14 },
+  cuisinePhoto: { width: '100%', height: 78, borderRadius: theme.radius.sm ?? 8 },
+  cuisineTitle: { marginTop: 6, color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 14 },
   cuisineHint: { marginTop: 2, color: theme.colors.text.secondary, fontFamily: theme.typography.regular, fontSize: 11, lineHeight: 15 },
   cuisineCheck: { position: 'absolute', top: 8, right: 8, width: 20, height: 20, borderRadius: 10, alignItems: 'center', justifyContent: 'center' },
   quizLink: { flexDirection: 'row', alignItems: 'center', gap: 12 },

@@ -16,6 +16,7 @@ import { selectParticipant } from '../utils/participantSelection';
 import KeyboardAwareScreen from '../shared/ui/KeyboardAwareScreen';
 import MoneyInput from '../shared/ui/roomora/MoneyInput';
 import ShareUnitsPicker from '../components/ShareUnitsPicker';
+import { recordSuccessForReview } from '../utils/storeReview';
 import { hasCustomShareUnits, normalizeShareUnits, shareUnitsSummary } from '../utils/shareUnits';
 
 import { Alert, Text, TextInput } from '../shared/i18n';
@@ -366,7 +367,10 @@ export default function AddExpenseScreen({ navigation, route }) {
         bus.emit('expenses:updated', { houseId: activeHouseId });
       } catch {}
       showToast('Harcama kaydedildi.', 'success');
-      setTimeout(() => navigation.goBack(), 800);
+      setTimeout(() => {
+        navigation.goBack();
+        recordSuccessForReview();
+      }, 800);
     } catch (error) {
       console.error('Harcama kaydi hatasi:', error?.response?.data || error?.message);
       showToast('Kayıt sırasında bir hata oluştu.', 'error');

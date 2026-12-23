@@ -8,6 +8,7 @@ import { useTheme } from '../shared/theme/ThemeProvider';
 import { ErrorState, LoadingState, PageHeader, Pill, PrimaryButton } from '../shared/ui/roomora/CanonicalUI';
 import { Text, TextInput, TouchableOpacity } from '../shared/i18n';
 import { cuisineOf, TYPE_OPTIONS } from '../utils/mealPlan';
+import FoodPhoto from '../components/FoodPhoto';
 
 const fold = (value) => String(value || '').toLocaleLowerCase('tr-TR');
 
@@ -73,7 +74,7 @@ export default function TarifYonetimi({ navigation }) {
         keyboardShouldPersistTaps="handled"
         renderItem={({ item }) => (tab === 'recipes' ? (
           <TouchableOpacity style={[styles.item, !item.isActive && styles.inactive]} onPress={() => navigation.navigate('TarifDuzenle', { id: item.id })}>
-            <Text style={styles.emoji}>{cuisineOf(item.cuisine).emoji}</Text>
+            <FoodPhoto id={item.id} emoji={cuisineOf(item.cuisine).emoji} color={cuisineOf(item.cuisine).color} emojiSize={20} style={styles.art} />
             <View style={styles.flex}>
               <Text style={styles.name} numberOfLines={1}>{item.name}</Text>
               <Text style={styles.meta}>
@@ -106,7 +107,7 @@ const makeStyles = (theme, insets) => StyleSheet.create({
   cta: { marginTop: 10, marginBottom: 4 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 10, marginTop: 8, padding: 12, borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.neutral[200] },
   inactive: { opacity: 0.5 },
-  emoji: { fontSize: 22 },
+  art: { width: 40, height: 40, borderRadius: 10 },
   name: { color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 15 },
   meta: { marginTop: 2, color: theme.colors.text.secondary, fontFamily: theme.typography.regular, fontSize: 12 },
 });

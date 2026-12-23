@@ -9,6 +9,7 @@ import BrandMark from '../components/BrandMark';
 import TakoswareCredit from '../components/TakoswareCredit';
 import { registerPushNotifications, syncBillReminders, syncInactivityReminder, testPushNotifications } from '../services/pushNotifications';
 import { getLocale } from '../shared/i18n/runtime';
+import { openStoreReviewPage } from '../utils/storeReview';
 
 import { Alert, Text } from '../shared/i18n';
 
@@ -228,6 +229,10 @@ export function AboutScreen({ navigation }) {
           <BrandMark variant="logo" size={156} />
           <Text style={styles.brand}>Roomora</Text>
           <Text style={styles.version}>Sürüm {version}</Text>
+          <TouchableOpacity style={styles.rateButton} onPress={() => openStoreReviewPage().catch(() => {})} activeOpacity={0.84}>
+            <Ionicons name="star" size={18} color="#fff" />
+            <Text style={styles.rateText}>Mağazada puan ver</Text>
+          </TouchableOpacity>
           <View style={styles.aboutCredit}><TakoswareCredit /></View>
         </ScrollView>
       )}
@@ -274,6 +279,8 @@ const makeStyles = (theme, insets) => StyleSheet.create({
   rowDesc: { color: theme.colors.text.secondary, fontFamily: theme.typography?.regular, fontSize: 12, marginTop: 3, lineHeight: 17 },
   iconTitle: { minHeight: 84, flexDirection: 'row', alignItems: 'center' },
   iconWrap: { width: 44, height: 44, borderRadius: 12, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary[50], marginRight: 12 },
+  rateButton: { minHeight: 50, marginTop: 22, paddingHorizontal: 22, borderRadius: 12, flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.primary[700] },
+  rateText: { color: '#fff', fontFamily: theme.typography?.bold, fontSize: 15 },
   outlineButton: { height: 52, marginTop: 16, borderRadius: 12, borderWidth: 1, borderColor: theme.colors.error[200], flexDirection: 'row', gap: 8, alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.surface },
   dangerText: { color: theme.colors.error[700], fontFamily: theme.typography?.bold, fontSize: 15 },
   legalUpdated: { color: theme.colors.text.secondary, fontFamily: theme.typography?.regular, fontSize: 12, marginBottom: 20 },

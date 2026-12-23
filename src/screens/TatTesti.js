@@ -7,6 +7,7 @@ import { useTheme } from '../shared/theme/ThemeProvider';
 import { ErrorState, LoadingState, PageHeader, PrimaryButton } from '../shared/ui/roomora/CanonicalUI';
 import { Text, TouchableOpacity } from '../shared/i18n';
 import { cuisineOf, METHOD_LABELS } from '../utils/mealPlan';
+import FoodPhoto from '../components/FoodPhoto';
 
 const TYPE_LABELS = { ana: 'Ana yemek', corba: 'Çorba', kahvalti: 'Kahvaltı', tatli: 'Tatlı' };
 
@@ -100,11 +101,9 @@ function QuizCard({ styles, item }) {
   const cuisine = cuisineOf(summary.cuisine);
   return (
     <View style={styles.quizCard}>
-      <View style={[styles.quizArt, { backgroundColor: `${cuisine.color}1A` }]}>
-        <Text style={styles.quizEmoji}>{cuisine.emoji}</Text>
-        <Text style={[styles.quizCuisine, { color: cuisine.color }]}>{item.cuisineLabel || cuisine.label}</Text>
-      </View>
+      <FoodPhoto id={summary.id} emoji={cuisine.emoji} color={cuisine.color} emojiSize={72} style={styles.quizArt} />
       <View style={styles.quizBody}>
+        <Text style={[styles.quizCuisine, { color: cuisine.color }]}>{item.cuisineLabel || cuisine.label}</Text>
         <Text style={styles.quizName}>{summary.name}</Text>
         <Text style={styles.quizMeta}>
           {[TYPE_LABELS[summary.type], `${summary.minutes} dk`, (summary.methods || []).filter((m) => m !== 'ocak').map((m) => METHOD_LABELS[m]).join(', ')].filter(Boolean).join(' · ')}
@@ -134,8 +133,7 @@ const makeStyles = (theme, insets) => StyleSheet.create({
   content: { flex: 1, paddingTop: insets.top + 6, paddingHorizontal: 18, paddingBottom: insets.bottom + 16 },
   question: { marginTop: 14, marginBottom: 12, color: theme.colors.text.primary, fontFamily: theme.typography.extrabold, fontSize: 22 },
   quizCard: { borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.neutral[200], overflow: 'hidden' },
-  quizArt: { height: 170, alignItems: 'center', justifyContent: 'center', gap: 6 },
-  quizEmoji: { fontSize: 72 },
+  quizArt: { width: '100%', height: 200 },
   quizCuisine: { fontFamily: theme.typography.bold, fontSize: 13, textTransform: 'uppercase', letterSpacing: 0.5 },
   quizBody: { padding: 16, gap: 4 },
   quizName: { color: theme.colors.text.primary, fontFamily: theme.typography.extrabold, fontSize: 20 },

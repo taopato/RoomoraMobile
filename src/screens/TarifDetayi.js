@@ -7,6 +7,7 @@ import { useTheme } from '../shared/theme/ThemeProvider';
 import { PageHeader, Pill } from '../shared/ui/roomora/CanonicalUI';
 import { Text, TouchableOpacity } from '../shared/i18n';
 import { cuisineOf, METHOD_ICONS, METHOD_LABELS, scaleAmount, waitLabel } from '../utils/mealPlan';
+import FoodPhoto, { hasFoodPhoto } from '../components/FoodPhoto';
 
 /**
  * Tarif kartı. Malzemeler ve adımlar sunucudan kişi sayısına ve yapılışa (ocak, fırın, airfryer, Thermomix…)
@@ -115,6 +116,7 @@ export default function TarifDetayi({ navigation, route }) {
 
         {shown ? (
           <>
+            {hasFoodPhoto(shown.id || recipeId) ? <FoodPhoto id={shown.id || recipeId} style={styles.photo} /> : null}
             <View style={styles.metaRow}>
               {cuisine ? <Meta styles={styles} theme={theme} emoji={cuisine.emoji} text={cuisine.label} /> : null}
               <Meta styles={styles} theme={theme} icon="time-outline" text={`${shown.minutes} dk`} />
@@ -211,6 +213,7 @@ const makeStyles = (theme, insets) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
   content: { paddingTop: insets.top + 6, paddingHorizontal: 18, paddingBottom: insets.bottom + 32 },
   flex: { flex: 1 },
+  photo: { width: '100%', height: 190, marginTop: 8, marginBottom: 4, borderRadius: theme.radius.lg },
   metaRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 14, marginTop: 6 },
   metaItem: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   metaEmoji: { fontSize: 14 },

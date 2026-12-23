@@ -55,6 +55,12 @@ export default function DavetiyeKabul({ navigation, route }) {
     invitationEmail: invitedEmail,
   };
 
+  // Uygulama linkle açıldıysa geride ekran olmayabilir; o zaman ana sayfaya ya da girişe dönülür
+  const goBack = () => {
+    if (navigation.canGoBack()) navigation.goBack();
+    else navigation.reset({ index: 0, routes: [{ name: user ? 'MainTabs' : 'Login' }] });
+  };
+
   const submitCode = () => {
     if (!isInviteCode(codeInput)) {
       Alert.alert('Kodu kontrol et', 'Davet kodu 8 karakterdir. Linki de yapıştırabilirsin.');
@@ -85,7 +91,7 @@ export default function DavetiyeKabul({ navigation, route }) {
     setJoining(true);
     try {
       const response = await houseApi.acceptInvitation(token);
-      Alert.alert('Başarılı', response?.data?.message || 'Eve katıldınız.');
+      Alert.alert('Başarılı', response?.data?.message || 'Gruba katıldın.');
       await finishJoin(response?.data?.houseId || response?.data?.data?.houseId);
     } catch (error) {
       Alert.alert('Hata', error?.response?.data?.message || error?.message || 'Davet kabul edilemedi.');
@@ -127,7 +133,7 @@ export default function DavetiyeKabul({ navigation, route }) {
         throw new Error(data?.raw?.message || 'Kayıt tamamlanamadı.');
       }
       await login(data.user, data.token, data.refreshToken);
-      Alert.alert('Başarılı', 'Hesabınız oluşturuldu ve eve katıldınız.');
+      Alert.alert('Başarılı', 'Hesabın açıldı ve gruba katıldın.');
       await finishJoin(data?.raw?.joinedHouseId || data?.raw?.data?.joinedHouseId);
     } catch (error) {
       Alert.alert('Hata', error?.response?.data?.message || error?.message || 'Kayıt sırasında hata oluştu.');
@@ -151,22 +157,22 @@ export default function DavetiyeKabul({ navigation, route }) {
         keyboardOpeningTime={0}
       >
         <View style={styles.topBar}>
-          <TouchableOpacity style={styles.iconButton} onPress={() => navigation.goBack()} activeOpacity={0.82}>
+          <TouchableOpacity style={styles.iconButton} onPress={goBack} accessibilityLabel="Geri" activeOpacity={0.82}>
             <Ionicons name="chevron-back" size={26} color={theme.colors.text.primary} />
           </TouchableOpacity>
           <Text style={styles.topTitle}>Davet Kabul Et</Text>
           <View style={styles.avatar}>
-            <Ionicons name="home" size={20} color={theme.colors.primary[900]} />
+            <Ionicons name="people" size={20} color={theme.colors.primary[900]} />
           </View>
         </View>
 
         <View style={styles.heroCard}>
           <Text style={styles.eyebrow}>Roomora</Text>
-          <Text style={styles.title}>{token ? 'Bu eve davet edildiniz' : 'Davet kodunu gir'}</Text>
+          <Text style={styles.title}>{token ? 'Bir gruba davet edildin' : 'Davet kodunu gir'}</Text>
           <Text style={styles.subtitle}>
             {token
-              ? 'Daveti mevcut hesabınızla kabul edebilir veya yeni hesap oluşturup eve katılabilirsiniz.'
-              : 'Kod, ev arkadaşının gönderdiği WhatsApp mesajında yazar.'}
+              ? 'Daveti hesabınla kabul edebilir ya da yeni hesap açıp gruba katılabilirsin.'
+              : 'Kod, arkadaşının gönderdiği WhatsApp mesajında yazar.'}
           </Text>
           {!!invitedEmail && <Text style={styles.inviteEmail}>{invitedEmail}</Text>}
         </View>
@@ -195,11 +201,11 @@ export default function DavetiyeKabul({ navigation, route }) {
         {!!token && !!user && (
           <View style={styles.card}>
             <Text style={styles.sectionTitle}>Mevcut hesap</Text>
-            <Text style={styles.helpText}>{user.email || 'Oturum açık'} hesabı ile devam ediyorsunuz.</Text>
+            <Text style={styles.helpText}>{user.email || 'Oturum açık'} hesabı ile devam ediyorsun.</Text>
             {activeUserMismatch ? (
               <>
                 <Text style={styles.warning}>
-                  Bu davet {invitedEmail} adresine gönderildi. Katılmak için bu adresle giriş yapın.
+                  Bu davet {invitedEmail} adresine gönderildi. Katılmak için bu adresle giriş yap.
                 </Text>
                 <TouchableOpacity
                   style={styles.outlineButton}
@@ -213,7 +219,7 @@ export default function DavetiyeKabul({ navigation, route }) {
               </>
             ) : (
               <TouchableOpacity style={styles.primaryButton} onPress={joinWithCurrentUser} disabled={joining}>
-                {joining ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.primaryText}>Eve katıl</Text>}
+                {joining ? <ActivityIndicator color="#ffffff" /> : <Text style={styles.primaryText}>Gruba katıl</Text>}
               </TouchableOpacity>
             )}
           </View>
@@ -222,8 +228,8 @@ export default function DavetiyeKabul({ navigation, route }) {
         {!!token && !user && (
           <>
             <View style={styles.card}>
-              <Text style={styles.sectionTitle}>Zaten hesabınız var mı?</Text>
-              <Text style={styles.helpText}>Giriş yaptıktan sonra davet otomatik olarak hesabınızla eşleşir.</Text>
+              <Text style={styles.sectionTitle}>Zaten hesabın var mı?</Text>
+              <Text style={styles.helpText}>Giriş yapınca gruba otomatik olarak katılırsın.</Text>
               <TouchableOpacity
                 style={styles.outlineButton}
                 onPress={() => navigation.navigate('Login', authParams)}

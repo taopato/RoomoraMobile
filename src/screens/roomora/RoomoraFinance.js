@@ -26,6 +26,7 @@ import { formatTurkishIbanDigits, isValidTurkishIban, toCanonicalTurkishIban } f
 import { Alert, Text, TextInput } from '../../shared/i18n';
 import { getLocale } from '../../shared/i18n/runtime';
 import { parseApiDate } from '../../shared/format/date';
+import { recordSuccessForReview } from '../../utils/storeReview';
 
 import { TouchableOpacity } from '../../shared/i18n';
 
@@ -349,7 +350,7 @@ export function PendingPaymentsScreen({ route, navigation }) {
     try {
       if (approve) await paymentsApi.approve(item.id);
       else await paymentsApi.reject(item.id);
-      Alert.alert(approve ? 'Ödeme onaylandı' : 'Ödeme reddedildi', approve ? 'Bakiye güncellendi.' : 'Gönderene bilgi verilecek.');
+      Alert.alert(approve ? 'Ödeme onaylandı' : 'Ödeme reddedildi', approve ? 'Bakiye güncellendi.' : 'Gönderene bilgi verilecek.', approve ? [{ text: 'Tamam', onPress: () => recordSuccessForReview() }] : undefined);
       await load();
     } catch (error) {
       Alert.alert('İşlem yapılamadı', error?.response?.data?.message ?? 'Lütfen tekrar deneyin.');

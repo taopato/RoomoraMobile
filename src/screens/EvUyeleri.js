@@ -28,6 +28,9 @@ export default function EvUyeleri({ route, navigation }) {
   const styles = useMemo(() => makeStyles(theme), [theme]);
   const houseId = Number(route?.params?.houseId || user?.defaultHouseId || 0);
   const houseName = route?.params?.houseName || user?.defaultHouseName || 'Aktif Ev';
+  const routeType = route?.params?.groupType || (houseId === Number(user?.defaultHouseId) ? user?.defaultHouseType : '');
+  const [groupType, setGroupType] = useState(routeType || 'Home');
+  const isTrip = String(groupType).toLowerCase() === 'trip';
   const [members, setMembers] = useState([]);
   const [loading, setLoading] = useState(true);
   const [houseCover, setHouseCover] = useState(null);
@@ -48,12 +51,13 @@ export default function EvUyeleri({ route, navigation }) {
       const raw = response?.data?.data ?? response?.data ?? [];
       setMembers((Array.isArray(raw) ? raw : []).map((member) => ({
         id: Number(member.userId ?? member.user?.id ?? member.id),
-        name: member.fullName ?? member.name ?? member.user?.fullName ?? 'Ev arkadaşı',
+        name: member.fullName ?? member.name ?? member.user?.fullName ?? 'Grup üyesi',
         email: member.email ?? member.user?.email ?? '',
         photo: resolveMediaUrl(member.profileImageUrl ?? member.profilePhotoUrl ?? member.user?.profileImageUrl ?? member.user?.profilePhotoUrl),
         role: member.role ?? member.houseRole,
       })));
       setHouseCover(resolveMediaUrl(houseResponse?.data?.coverImageUrl));
+      if (houseResponse?.data?.groupType) setGroupType(houseResponse.data.groupType);
     } catch {
       setMembers([]);
     } finally {
@@ -66,7 +70,7 @@ export default function EvUyeleri({ route, navigation }) {
   const chooseHouseCover = async () => {
     const permission = await ImagePicker.requestMediaLibraryPermissionsAsync();
     if (permission.status !== 'granted') {
-      Alert.alert('İzin gerekli', 'Ev fotoğrafı seçmek için galeri izni vermelisin.');
+      Alert.alert('İzin gerekli', isTrip ? 'Gezi fotoğrafı seçmek için galeri izni vermelisin.' : 'Ev fotoğrafı seçmek için galeri izni vermelisin.');
       return;
     }
     const result = await ImagePicker.launchImageLibraryAsync({
@@ -105,8 +109,8 @@ export default function EvUyeleri({ route, navigation }) {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 4 }]}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={theme.colors.primary[600]} />}
       >
-        <PageHeader title="Ev Üyeleri" subtitle={houseName} onBack={() => navigation.goBack()} rightIcon="person-add-outline" onRightPress={() => navigation.navigate('DavetEt', { houseId, houseName })} />
-        {loading ? <LoadingState label="Ev arkadaşları yükleniyor..." /> : (
+        <PageHeader title={isTrip ? 'Gezi Üyeleri' : 'Ev Üyeleri'} subtitle={houseName} onBack={() => navigation.goBack()} rightIcon="person-add-outline" onRightPress={() => navigation.navigate('DavetEt', { houseId, houseName })} />
+        {loading ? <LoadingState label={isTrip ? 'Gezi üyeleri yükleniyor...' : 'Ev arkadaşları yükleniyor...'} /> : (
           <>
             <View style={styles.houseCard}>
               <TouchableOpacity style={styles.houseIcon} onPress={chooseHouseCover} disabled={uploadingCover}>
@@ -114,10 +118,10 @@ export default function EvUyeleri({ route, navigation }) {
               </TouchableOpacity>
               <View style={styles.houseBody}>
                 <Text style={styles.houseName}>{houseName}</Text>
-                <Text style={styles.houseMeta}>{uploadingCover ? 'Fotoğraf yükleniyor...' : `${members.length} ev arkadaşı · Fotoğrafı değiştirmek için dokun`}</Text>
+                <Text style={styles.houseMeta}>{uploadingCover ? 'Fotoğraf yükleniyor...' : `${members.length} ${isTrip ? 'kişi' : 'ev arkadaşı'} · Fotoğrafı değiştirmek için dokun`}</Text>
               </View>
             </View>
-            <SectionHeader title="Ev arkadaşları" />
+            <SectionHeader title={isTrip ? 'Gezi arkadaşları' : 'Ev arkadaşları'} />
             {members.map((member) => (
               <TouchableOpacity
                 key={String(member.id)}
@@ -134,14 +138,14 @@ export default function EvUyeleri({ route, navigation }) {
                 <Avatar name={member.name} uri={member.photo} />
                 <View style={styles.memberBody}>
                   <Text style={styles.memberName}>{member.name}{member.id === Number(user?.id) ? ' (Sen)' : ''}</Text>
-                  <Text style={styles.memberEmail}>{member.email || (member.role === 'Owner' ? 'Ev yöneticisi' : 'Ev üyesi')}</Text>
+                  <Text style={styles.memberEmail}>{member.email || (member.role === 'Owner' ? (isTrip ? 'Gezi yöneticisi' : 'Ev yöneticisi') : (isTrip ? 'Gezi üyesi' : 'Ev üyesi'))}</Text>
                 </View>
                 {member.id !== Number(user?.id) && <Ionicons name="chevron-forward" size={19} color={theme.colors.neutral[400]} />}
               </TouchableOpacity>
             ))}
-            {!members.length && <EmptyState icon="people-outline" title="Henüz üye yok" description="Ev arkadaşlarını davet ederek ortak yaşamı birlikte yönetmeye başlayın." />}
-            <PrimaryButton label="Ev Arkadaşı Davet Et" icon="person-add-outline" onPress={() => navigation.navigate('DavetEt', { houseId, houseName })} />
-            <SectionHeader title="Ev araçları" />
+            {!members.length && <EmptyState icon="people-outline" title="Henüz üye yok" description={isTrip ? 'Arkadaşlarını davet et, gezi harcamalarını birlikte takip edin.' : 'Ev arkadaşlarını davet ederek ortak yaşamı birlikte yönetmeye başlayın.'} />}
+            <PrimaryButton label={isTrip ? 'Arkadaş Davet Et' : 'Ev Arkadaşı Davet Et'} icon="person-add-outline" onPress={() => navigation.navigate('DavetEt', { houseId, houseName })} />
+            <SectionHeader title={isTrip ? 'Gezi araçları' : 'Ev araçları'} />
             <View style={styles.tools}>
               <Tool icon="wallet-outline" label="Borç / Alacak" onPress={() => navigation.navigate('DebtSummaryScreen', { houseId, houseName })} styles={styles} theme={theme} />
               <Tool icon="receipt-outline" label="Harcama Özeti" onPress={() => navigation.navigate('HarcamaOzeti', { houseId, houseName })} styles={styles} theme={theme} />
