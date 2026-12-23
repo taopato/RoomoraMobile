@@ -1,4 +1,5 @@
 const { withAndroidManifest } = require('expo/config-plugins');
+const { PROGUARD_RULES } = require('./plugins/withAndroidR8');
 
 // Yalnız eas.json'daki "emulator" profili: uygulama bilgisayardaki yerel sunucuya (http) bağlanabilsin.
 // Mağaza derlemelerinde ROOMORA_EMULATOR tanımlı değildir; http kapalı kalır.
@@ -24,6 +25,17 @@ module.exports = ({ config }) => {
     },
     plugins: [
       ...plugins,
+      [
+        'expo-build-properties',
+        {
+          android: {
+            enableMinifyInReleaseBuilds: true,
+            enableShrinkResourcesInReleaseBuilds: true,
+            extraProguardRules: PROGUARD_RULES,
+          },
+        },
+      ],
+      './plugins/withAndroidR8',
       'expo-web-browser',
       'expo-font',
       'expo-apple-authentication',
