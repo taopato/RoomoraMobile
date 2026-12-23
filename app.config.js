@@ -1,3 +1,12 @@
+const { withAndroidManifest } = require('expo/config-plugins');
+
+// Yalnız eas.json'daki "emulator" profili: uygulama bilgisayardaki yerel sunucuya (http) bağlanabilsin.
+// Mağaza derlemelerinde ROOMORA_EMULATOR tanımlı değildir; http kapalı kalır.
+const allowLocalHttp = (expoConfig) => withAndroidManifest(expoConfig, (mod) => {
+  mod.modResults.manifest.application[0].$['android:usesCleartextTraffic'] = 'true';
+  return mod;
+});
+
 module.exports = ({ config }) => {
   const expoConfig = config || {};
   const extra = expoConfig.extra || {};
@@ -5,7 +14,7 @@ module.exports = ({ config }) => {
   const googleIosClientId = process.env.EXPO_PUBLIC_GOOGLE_IOS_CLIENT_ID ?? extra.GOOGLE_IOS_CLIENT_ID;
   const googleIosUrlScheme = googleIosClientId?.split('.').reverse().join('.');
 
-  return {
+  const appConfig = {
     ...expoConfig,
     platforms: ['ios', 'android', 'web'],
     web: {
@@ -68,4 +77,6 @@ module.exports = ({ config }) => {
       GOOGLE_EXPO_CLIENT_ID: process.env.EXPO_PUBLIC_GOOGLE_EXPO_CLIENT_ID ?? extra.GOOGLE_EXPO_CLIENT_ID,
     },
   };
+
+  return process.env.ROOMORA_EMULATOR === '1' ? allowLocalHttp(appConfig) : appConfig;
 };
