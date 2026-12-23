@@ -15,6 +15,7 @@ import {
   shoppingListText,
   weekRangeLabel,
 } from '../utils/mealPlan';
+import FoodPhoto, { hasFoodPhoto } from '../components/FoodPhoto';
 
 const TABS = [
   { id: 'menu', label: 'Menü', icon: 'restaurant-outline' },
@@ -252,18 +253,24 @@ export default function YemekPlaniSonuc({ navigation, route }) {
                 onPress={() => row.recipe && navigation.navigate('TarifDetayi', { recipe: row.recipe, side: row.side, servings: row.servings })}
                 activeOpacity={0.88}
               >
-                <View style={styles.mealTop}>
-                  <Text style={styles.mealLabel}>{MEAL_LABELS[row.meal]}</Text>
-                  {readOnly ? <Badge styles={styles} text="Ev menüsünde" tone="info" /> : null}
-                  {row.leftover ? <Badge styles={styles} text="Dünden kalan" tone="success" /> : null}
-                  {locked ? <Badge styles={styles} text="Kilitli" tone="neutral" /> : null}
-                </View>
-                <Text style={styles.mealName}>{row.recipe?.name || 'Tarif'}</Text>
-                {row.side ? <Text style={styles.mealSide}>{`+ ${row.side.name}`}</Text> : null}
-                <View style={styles.mealMeta}>
-                  {!row.leftover ? <Meta styles={styles} theme={theme} icon="time-outline" text={`${row.recipe?.minutes || 0} dk`} /> : null}
-                  {row.recipe?.costPerPortion ? <Meta styles={styles} theme={theme} icon="pricetag-outline" text={`~${Math.round(row.recipe.costPerPortion)} TL/kişi`} /> : null}
-                  {row.recipe?.proteinPerPortion ? <Meta styles={styles} theme={theme} icon="barbell-outline" text={`${Math.round(row.recipe.proteinPerPortion)} g protein`} /> : null}
+                <View style={styles.mealHead}>
+                  <View style={styles.mealInfo}>
+                    <View style={styles.mealTop}>
+                      <Text style={styles.mealLabel}>{MEAL_LABELS[row.meal]}</Text>
+                      {readOnly ? <Badge styles={styles} text="Ev menüsünde" tone="info" /> : null}
+                      {row.leftover ? <Badge styles={styles} text="Dünden kalan" tone="success" /> : null}
+                      {locked ? <Badge styles={styles} text="Kilitli" tone="neutral" /> : null}
+                    </View>
+                    <Text style={styles.mealName}>{row.recipe?.name || 'Tarif'}</Text>
+                    {row.side ? <Text style={styles.mealSide}>{`+ ${row.side.name}`}</Text> : null}
+                    <View style={styles.mealMeta}>
+                      {!row.leftover ? <Meta styles={styles} theme={theme} icon="time-outline" text={`${row.recipe?.minutes || 0} dk`} /> : null}
+                      {row.recipe?.costPerPortion ? <Meta styles={styles} theme={theme} icon="pricetag-outline" text={`~${Math.round(row.recipe.costPerPortion)} TL/kişi`} /> : null}
+                      {row.recipe?.proteinPerPortion ? <Meta styles={styles} theme={theme} icon="barbell-outline" text={`${Math.round(row.recipe.proteinPerPortion)} g protein`} /> : null}
+                    </View>
+                  </View>
+                  {/* Fotoğrafı olmayan tarifte kart eskisi gibi kalır */}
+                  {hasFoodPhoto(row.recipe?.id) ? <FoodPhoto id={row.recipe.id} style={styles.mealPhoto} /> : null}
                 </View>
                 {!readOnly ? (
                   <View style={styles.mealActions}>
@@ -497,6 +504,9 @@ const makeStyles = (theme, insets) => StyleSheet.create({
     gap: 4,
   },
   mealCardMuted: { backgroundColor: theme.colors.neutral[50] },
+  mealHead: { flexDirection: 'row', alignItems: 'center', gap: 12 },
+  mealInfo: { flex: 1, gap: 4 },
+  mealPhoto: { width: 68, height: 68, borderRadius: 12 },
   mealTop: { flexDirection: 'row', alignItems: 'center', gap: 6, flexWrap: 'wrap' },
   mealLabel: { color: theme.colors.primary[700], fontFamily: theme.typography.bold, fontSize: 12, textTransform: 'uppercase' },
   mealName: { color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 16 },

@@ -69,6 +69,10 @@ assert.equal(isInviteCode('ABC'), false);
 assert.equal(isInviteCode('0123456789ABCDEF'), true);
 const inviteMessage = buildInviteMessage({ link: 'https://roomora.takosware.com/davet/ABCD2345', code: 'ABCD2345', groupName: 'Kadıköy Evi' });
 assert.ok(inviteMessage.includes('"Kadıköy Evi" grubumuza') && inviteMessage.includes('/davet/ABCD2345') && inviteMessage.includes('ABCD 2345'));
+assert.ok(inviteMessage.includes('Kira, fatura'));
+// Gezi davetinde ev giderlerinden söz edilmez
+const tripMessage = buildInviteMessage({ link: 'x', code: 'ABCD2345', groupName: 'Kaş', groupType: 'Trip' });
+assert.ok(tripMessage.includes('Gezi harcamalarını') && !tripMessage.includes('Kira'));
 
 assert.equal(compareVersions('1.0.1', '1.0.2'), -1);
 assert.equal(compareVersions('1.0.2', '1.0.2'), 0);

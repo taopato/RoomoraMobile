@@ -158,7 +158,7 @@ export default function GroupListScreen({ navigation, route }) {
 
 const makeStyles = (theme, insets) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
-  content: { paddingTop: insets.top + 6, paddingHorizontal: 18, paddingBottom: 32 },
+  content: { paddingTop: insets.top + 6, paddingHorizontal: 18, paddingBottom: insets.bottom + 24 },
   joinButton: { alignItems: 'center', justifyContent: 'center', minHeight: 48, marginTop: 8 },
   joinText: { color: theme.colors.primary[700], fontFamily: theme.typography.bold, fontSize: 15 },
   list: { gap: 12, marginTop: 14, marginBottom: 16 },

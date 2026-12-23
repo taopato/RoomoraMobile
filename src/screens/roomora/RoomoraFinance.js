@@ -50,8 +50,8 @@ function normalizePayment(item) {
     date: item.odemeTarihi ?? item.OdemeTarihi ?? item.date ?? item.createdAt,
     payerId: numberOf(item.borcluUserId ?? item.BorcluUserId ?? item.payerUserId ?? item.fromUserId),
     receiverId: numberOf(item.alacakliUserId ?? item.AlacakliUserId ?? item.toUserId),
-    payerName: item.borcluUserName ?? item.BorcluUserName ?? item.payerName ?? item.fromUserName ?? 'Ev arkadaşı',
-    receiverName: item.alacakliUserName ?? item.AlacakliUserName ?? item.toUserName ?? 'Ev arkadaşı',
+    payerName: item.borcluUserName ?? item.BorcluUserName ?? item.payerName ?? item.fromUserName ?? 'Grup üyesi',
+    receiverName: item.alacakliUserName ?? item.AlacakliUserName ?? item.toUserName ?? 'Grup üyesi',
     note: item.aciklama ?? item.Aciklama ?? item.note ?? '',
     status,
   };
@@ -81,7 +81,7 @@ function useDebtSummary(houseId) {
       const people = new Map(members.map((member) => [
         numberOf(member.userId ?? member.user?.id ?? member.id),
         {
-          name: member.fullName ?? member.name ?? member.user?.fullName ?? 'Ev arkadaşı',
+          name: member.fullName ?? member.name ?? member.user?.fullName ?? 'Grup üyesi',
           photo: resolveMediaUrl(member.profileImageUrl ?? member.user?.profileImageUrl),
           iban: member.iban ?? member.user?.iban ?? null,
         },
@@ -158,7 +158,7 @@ function IbanCard({ name, iban }) {
     return (
       <View style={styles.ibanCard}>
         <Ionicons name="information-circle-outline" size={20} color={theme.colors.text.secondary} />
-        <Text style={[styles.ibanHint, styles.flex]}>{`${name || 'Ev arkadaşın'} henüz IBAN eklememiş.`}</Text>
+        <Text style={[styles.ibanHint, styles.flex]}>{`${name || 'Grup arkadaşın'} henüz IBAN eklememiş.`}</Text>
       </View>
     );
   }
@@ -223,7 +223,7 @@ export function DebtSummaryScreen({ route, navigation }) {
         <ListRow
           key={`${item.kind}-${item.id}`}
           icon="person-outline"
-          title={item.name || 'Ev arkadaşı'}
+          title={item.name || 'Grup üyesi'}
           subtitle={item.kind === 'debt' ? "Borçlusun · öde veya IBAN'ı gör" : 'Sana borçlu'}
           amount={item.amount}
           amountTone={item.kind === 'debt' ? 'negative' : 'positive'}
@@ -252,7 +252,7 @@ function BalanceListScreen({ route, navigation, mode }) {
         <ListRow
           key={String(item.id)}
           icon="person-outline"
-          title={item.name || 'Ev arkadaşı'}
+          title={item.name || 'Grup üyesi'}
           subtitle={mode === 'debt' ? 'Ödeme bekliyor' : 'Tahsilat bekliyor'}
           amount={item.amount}
           amountTone={mode === 'debt' ? 'negative' : 'positive'}
@@ -411,7 +411,7 @@ export function PersonDetailScreen({ route, navigation }) {
   if (loading) return <Screen><LoadingState label="Kişi detayı yükleniyor..." /></Screen>;
   const debtorId = numberOf(summary?.borcluUserId ?? summary?.fromUserId);
   const amount = numberOf(summary?.tutar ?? summary?.amount);
-  const name = route?.params?.userName ?? summary?.userBName ?? summary?.toUserName ?? summary?.alacakliUserName ?? 'Ev arkadaşı';
+  const name = route?.params?.userName ?? summary?.userBName ?? summary?.toUserName ?? summary?.alacakliUserName ?? 'Grup üyesi';
   const photo = route?.params?.userPhoto;
   const iOwe = debtorId === numberOf(user?.id);
   return (
@@ -474,7 +474,7 @@ export function PaymentReportScreen({ route, navigation }) {
     houseApi.getMembers(houseId).then((response) => {
       const rows = arrayOf(unwrap(response)).map((m) => ({
         id: numberOf(m.userId ?? m.user?.id ?? m.id),
-        name: m.fullName ?? m.name ?? m.user?.fullName ?? 'Ev arkadaşı',
+        name: m.fullName ?? m.name ?? m.user?.fullName ?? 'Grup üyesi',
         iban: m.iban ?? m.user?.iban ?? null,
       })).filter((m) => m.id && m.id !== numberOf(user?.id));
       setMembers(rows);

@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { View, StyleSheet, ActivityIndicator } from 'react-native';
 import { KeyboardAwareScrollView } from 'react-native-keyboard-aware-scroll-view';
+import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { useTheme } from '../shared/theme/ThemeProvider';
 import PasswordInput from '../shared/ui/PasswordInput';
 import { authApi } from '../services/api';
@@ -19,6 +20,7 @@ import { TouchableOpacity } from '../shared/i18n';
 const RegisterScreen = ({ navigation, route }) => {
   const completeAuth = useCompleteAuth(route);
   const { theme } = useTheme();
+  const insets = useSafeAreaInsets();
   const [fullName, setFullName] = useState('');
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -63,7 +65,7 @@ const RegisterScreen = ({ navigation, route }) => {
   return (
     <View style={[styles.container, { backgroundColor: theme.colors.background }]}>
       <KeyboardAwareScrollView
-        contentContainerStyle={{ padding: 18, paddingTop: 42, flexGrow: 1 }}
+        contentContainerStyle={{ padding: 18, paddingTop: 42, paddingBottom: insets.bottom + 18, flexGrow: 1 }}
         keyboardShouldPersistTaps="handled"
         showsVerticalScrollIndicator={false}
         enableOnAndroid

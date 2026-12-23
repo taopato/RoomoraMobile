@@ -8,6 +8,7 @@ import { createNativeStackNavigator } from '@react-navigation/native-stack';
 import { createBottomTabNavigator } from '@react-navigation/bottom-tabs';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { StatusBar } from 'expo-status-bar';
+import { NavigationBar } from 'expo-navigation-bar';
 import * as SplashScreen from 'expo-splash-screen';
 import {
   HankenGrotesk_400Regular,
@@ -337,7 +338,14 @@ function ThemedNavigator() {
 
 function ThemedStatusBar() {
   const { theme } = useTheme();
-  return <StatusBar style={theme.mode === 'light' ? 'dark' : 'light'} backgroundColor={theme.colors.background} />;
+  const style = theme.mode === 'light' ? 'dark' : 'light';
+  return (
+    <>
+      <StatusBar style={style} backgroundColor={theme.colors.background} />
+      {/* Üç düğmeli Android'de geri/ana ekran düğmeleri zeminle aynı renkte kalmasın */}
+      <NavigationBar style={style} />
+    </>
+  );
 }
 
 export default function App() {
