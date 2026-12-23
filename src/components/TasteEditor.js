@@ -5,6 +5,7 @@ import { useTheme } from '../shared/theme/ThemeProvider';
 import { Pill } from '../shared/ui/roomora/CanonicalUI';
 import { Text, TextInput, TouchableOpacity } from '../shared/i18n';
 import { ALLERGEN_LABELS, FAVORITE_BASE_OPTIONS, FAVORITE_PROTEIN_OPTIONS } from '../utils/mealPlan';
+import FoodPhoto from './FoodPhoto';
 
 const fold = (value) => String(value || '').toLocaleLowerCase('tr-TR');
 const toggleIn = (list, value) => ((list || []).includes(value) ? list.filter((item) => item !== value) : [...(list || []), value]);
@@ -128,7 +129,7 @@ function ChoiceTile({ styles, theme, option, active, onPress }) {
       accessibilityLabel={option.label}
       accessibilityState={{ selected: active }}
     >
-      <Text style={styles.tileEmoji}>{option.emoji}</Text>
+      <FoodPhoto id={option.id} emoji={option.emoji} style={styles.tilePhoto} />
       <Text style={[styles.tileText, active && styles.tileTextActive]} numberOfLines={2}>{option.label}</Text>
       {active ? (
         <View style={styles.tileCheck}>
@@ -179,7 +180,7 @@ const makeStyles = (theme) => StyleSheet.create({
     gap: 4,
   },
   tileActive: { borderColor: theme.colors.primary[600], backgroundColor: theme.colors.primary[50] },
-  tileEmoji: { fontSize: 24 },
+  tilePhoto: { width: 48, height: 48, borderRadius: 24 },
   tileText: { textAlign: 'center', color: theme.colors.text.secondary, fontFamily: theme.typography.medium, fontSize: 12, lineHeight: 15 },
   tileTextActive: { color: theme.colors.primary[800], fontFamily: theme.typography.semibold },
   tileCheck: {

@@ -105,9 +105,9 @@ export default function DavetEt({ navigation, route }) {
 
         <View style={styles.heroCard}>
           <Text style={styles.eyebrow}>{houseName}</Text>
-          <Text style={styles.title}>Eve yeni kişi ekle</Text>
+          <Text style={styles.title}>Gruba yeni kişi ekle</Text>
           <Text style={styles.subtitle}>
-            Linki ev arkadaşlarına gönder. Dokunan herkes bu gruba katılabilir.
+            Linki arkadaşlarına gönder. Dokunan herkes bu gruba katılabilir.
           </Text>
         </View>
 

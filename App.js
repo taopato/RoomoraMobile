@@ -108,7 +108,7 @@ LogBox.ignoreLogs([
   'Require cycle:',
 ]);
 
-const linking = {
+const baseLinking = {
   prefixes: [
     'roomora://',
     'https://roomora.takosware.com',
@@ -179,6 +179,12 @@ function ThemedNavigator() {
   const { theme } = useTheme();
   useLanguage();
   const { user, loading } = useAuth();
+  // Linkle açılan ekranın altına ana sayfa (oturum yoksa giriş) konur; geri tuşu hep çalışır
+  const signedIn = Boolean(user);
+  const linking = React.useMemo(() => ({
+    ...baseLinking,
+    config: { ...baseLinking.config, initialRouteName: signedIn ? 'MainTabs' : 'Login' },
+  }), [signedIn]);
   const colors = theme.colors;
   const navigationRef = React.useRef(null);
 

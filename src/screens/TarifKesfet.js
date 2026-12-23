@@ -7,6 +7,7 @@ import { useTheme } from '../shared/theme/ThemeProvider';
 import { ErrorState, LoadingState, PageHeader, Pill } from '../shared/ui/roomora/CanonicalUI';
 import { Text, TextInput, TouchableOpacity } from '../shared/i18n';
 import { CUISINE_OPTIONS, cuisineOf, METHOD_LABELS, TYPE_OPTIONS, waitLabel } from '../utils/mealPlan';
+import FoodPhoto from '../components/FoodPhoto';
 
 const METHOD_FILTERS = ['airfryer', 'thermomix', 'duduklu', 'firin'];
 
@@ -97,7 +98,7 @@ export default function TarifKesfet({ navigation, route }) {
               onPress={() => navigation.navigate('TarifDetayi', { recipeId: item.id, servings: 2, recipe: { id: item.id, name: item.name } })}
               activeOpacity={0.86}
             >
-              <View style={[styles.art, { backgroundColor: `${info.color}1A` }]}><Text style={styles.emoji}>{info.emoji}</Text></View>
+              <FoodPhoto id={item.id} emoji={info.emoji} color={info.color} style={styles.art} />
               <View style={styles.flex}>
                 <Text style={styles.name} numberOfLines={1}>{`${item.name}${item.liked ? ' ♥' : ''}`}</Text>
                 <Text style={styles.meta} numberOfLines={1}>
@@ -122,8 +123,7 @@ const makeStyles = (theme, insets) => StyleSheet.create({
   row: { gap: 8, paddingVertical: 4, paddingRight: 8, marginTop: 6 },
   count: { marginTop: 10, marginBottom: 2, color: theme.colors.text.secondary, fontFamily: theme.typography.medium, fontSize: 12 },
   item: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, padding: 10, borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.neutral[200] },
-  art: { width: 46, height: 46, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  emoji: { fontSize: 24 },
+  art: { width: 56, height: 56, borderRadius: 12 },
   name: { color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 15 },
   meta: { marginTop: 2, color: theme.colors.text.secondary, fontFamily: theme.typography.regular, fontSize: 12 },
 });

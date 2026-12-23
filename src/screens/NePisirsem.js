@@ -7,6 +7,7 @@ import { useTheme } from '../shared/theme/ThemeProvider';
 import { ErrorState, LoadingState, PageHeader, Pill, PrimaryButton } from '../shared/ui/roomora/CanonicalUI';
 import { Text, TextInput, TouchableOpacity } from '../shared/i18n';
 import { cuisineOf, METHOD_LABELS } from '../utils/mealPlan';
+import FoodPhoto from '../components/FoodPhoto';
 
 const KIND_FILTERS = [
   { id: '', label: 'Hepsi' },
@@ -211,9 +212,7 @@ function SuggestionRow({ styles, theme, item, onPress }) {
   const cuisine = cuisineOf(item.cuisine);
   return (
     <TouchableOpacity style={styles.suggestion} onPress={onPress} activeOpacity={0.86}>
-      <View style={[styles.suggestionArt, { backgroundColor: `${cuisine.color}1A` }]}>
-        <Text style={styles.suggestionEmoji}>{cuisine.emoji}</Text>
-      </View>
+      <FoodPhoto id={item.recipeId} emoji={cuisine.emoji} color={cuisine.color} emojiSize={26} style={styles.suggestionArt} />
       <View style={styles.flex}>
         <Text style={styles.suggestionName} numberOfLines={1}>{`${item.name}${item.liked ? ' ♥' : ''}`}</Text>
         <Text style={styles.suggestionMeta} numberOfLines={1}>{`${item.minutes} dk · ${METHOD_LABELS[item.method] || ''} · Kullanır: ${item.uses.join(', ')}`}</Text>
@@ -264,7 +263,6 @@ const makeStyles = (theme, insets) => StyleSheet.create({
   sectionTitle: { marginTop: 18, marginBottom: 4, color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 16 },
   suggestion: { flexDirection: 'row', alignItems: 'center', gap: 12, marginTop: 8, padding: 12, borderRadius: theme.radius.lg, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.neutral[200] },
   suggestionArt: { width: 48, height: 48, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  suggestionEmoji: { fontSize: 26 },
   suggestionName: { color: theme.colors.text.primary, fontFamily: theme.typography.bold, fontSize: 15 },
   suggestionMeta: { marginTop: 2, color: theme.colors.text.secondary, fontFamily: theme.typography.regular, fontSize: 12 },
   missing: { marginTop: 3, color: theme.colors.warning?.[700] || '#b45309', fontFamily: theme.typography.medium, fontSize: 12, lineHeight: 16 },
