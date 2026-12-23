@@ -25,6 +25,13 @@
         "buildType": "apk"
       }
     },
+    "emulator": {
+      "extends": "preview",
+      "env": {
+        "EXPO_PUBLIC_API_URL": "http://localhost:5218",
+        "ROOMORA_EMULATOR": "1"
+      }
+    },
     "testing": {
       "distribution": "store",
       "channel": "testing",
