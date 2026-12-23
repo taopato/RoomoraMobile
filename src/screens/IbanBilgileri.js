@@ -33,7 +33,7 @@ export default function IbanBilgileri({ navigation }) {
     try {
       const response = await authApi.updateProfile(Number(user.id), { iban });
       await updateUser({ ...user, iban: response?.data?.iban ?? iban });
-      Alert.alert('IBAN kaydedildi', 'Ev arkadaşların ödeme sırasında bu bilgiyi görebilecek.', [
+      Alert.alert('IBAN kaydedildi', 'Grup arkadaşların ödeme sırasında bu bilgiyi görebilecek.', [
         { text: 'Tamam', onPress: () => navigation.goBack() },
       ]);
     } catch (error) {

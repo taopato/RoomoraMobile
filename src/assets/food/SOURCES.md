@@ -2,6 +2,7 @@
 
 Hepsi Wikimedia Commons'tan, CC0 veya kamu malı (atıf zorunlu değil).
 
+- `airfryer-tavuk-6.jpg` — [File:Freshippo lemon and black pepper chicken drumsticks.jpg](https://commons.wikimedia.org/wiki/File:Freshippo_lemon_and_black_pepper_chicken_drumsticks.jpg) — CC0
 - `amerikan-3.jpg` — [File:Hamburger (8).jpg](https://commons.wikimedia.org/wiki/File:Hamburger_(8).jpg) — Public domain
 - `avokadolu-tost-4.jpg` — [File:Smashed avocado & poached eggs - M&S Café 2023-12-28.jpg](https://commons.wikimedia.org/wiki/File:Smashed_avocado_%26_poached_eggs_-_M%26S_Caf%C3%A9_2023-12-28.jpg) — CC0
 - `bakliyat-6.jpg` — [File:Red lentils.JPG](https://commons.wikimedia.org/wiki/File:Red_lentils.JPG) — Public domain
@@ -10,26 +11,47 @@ Hepsi Wikimedia Commons'tan, CC0 veya kamu malı (atıf zorunlu değil).
 - `brownie-6.jpg` — [File:Oreo brownie - Cafe Coho 2024-05-30.jpg](https://commons.wikimedia.org/wiki/File:Oreo_brownie_-_Cafe_Coho_2024-05-30.jpg) — CC0
 - `bulgur-0.jpg` — [File:Bulgur.JPG](https://commons.wikimedia.org/wiki/File:Bulgur.JPG) — Public domain
 - `burrito-0.jpg` — [File:Burrito.JPG](https://commons.wikimedia.org/wiki/File:Burrito.JPG) — CC0
+- `cacik-4.jpg` — [File:Tzatzíki maison en mars 2020 (001).jpg](https://commons.wikimedia.org/wiki/File:Tzatz%C3%ADki_maison_en_mars_2020_(001).jpg) — CC0
+- `chili-6.jpg` — [File:Chili con carne 1234.jpg](https://commons.wikimedia.org/wiki/File:Chili_con_carne_1234.jpg) — Public domain
+- `cikolatali-cilek-2.jpg` — [File:Chocolate strawberries.jpg](https://commons.wikimedia.org/wiki/File:Chocolate_strawberries.jpg) — CC0
+- `cilbir-0.jpg` — [File:Çılbır - Cafe Rust 2025-03-31.jpg](https://commons.wikimedia.org/wiki/File:%C3%87%C4%B1lb%C4%B1r_-_Cafe_Rust_2025-03-31.jpg) — CC0
+- `domates-corbasi-6.jpg` — [File:Cream of Tomato Soup.JPG](https://commons.wikimedia.org/wiki/File:Cream_of_Tomato_Soup.JPG) — CC0
 - `durum-0.jpg` — [File:Falafel &Tzatziki Wrap - Lavash.jpg](https://commons.wikimedia.org/wiki/File:Falafel_%26Tzatziki_Wrap_-_Lavash.jpg) — CC0
 - `et-0.jpg` — [File:Goulash hungarian.jpg](https://commons.wikimedia.org/wiki/File:Goulash_hungarian.jpg) — CC0
 - `ev-burger-0.jpg` — [File:Cheeseburger.jpg](https://commons.wikimedia.org/wiki/File:Cheeseburger.jpg) — Public domain
+- `fajita-0.jpg` — [File:Fajitas Wraps.JPG](https://commons.wikimedia.org/wiki/File:Fajitas_Wraps.JPG) — CC0
+- `firin-elma-2.jpg` — [File:Hot and Sweet Baked Apples - 50495420941.jpg](https://commons.wikimedia.org/wiki/File:Hot_and_Sweet_Baked_Apples_-_50495420941.jpg) — CC0
+- `firin-levrek-1.jpg` — [File:Sea bass, São Vicente, Madeira.jpg](https://commons.wikimedia.org/wiki/File:Sea_bass,_S%C3%A3o_Vicente,_Madeira.jpg) — CC0
+- `firin-makarna-2.jpg` — [File:Macarona bechamel.jpg](https://commons.wikimedia.org/wiki/File:Macarona_bechamel.jpg) — CC0
+- `firin-tavuk-patates-4.jpg` — [File:Chicken leg quarter 20260412 145303.jpg](https://commons.wikimedia.org/wiki/File:Chicken_leg_quarter_20260412_145303.jpg) — CC0
 - `french-toast-0.jpg` — [File:French toast 001.jpg](https://commons.wikimedia.org/wiki/File:French_toast_001.jpg) — CC0
 - `fried-rice-1.jpg` — [File:Thai style peanut fried rice.jpg](https://commons.wikimedia.org/wiki/File:Thai_style_peanut_fried_rice.jpg) — Public domain
 - `hint-0.jpg` — [File:Chicken curry Trivandrum.jpg](https://commons.wikimedia.org/wiki/File:Chicken_curry_Trivandrum.jpg) — CC0
 - `italyan-5.jpg` — [File:Spaghetti Brighton - Napoli Restaurant 2024-10-31.jpg](https://commons.wikimedia.org/wiki/File:Spaghetti_Brighton_-_Napoli_Restaurant_2024-10-31.jpg) — CC0
 - `kakaolu-kek-3.jpg` — [File:Cake decorated with sugar.jpg](https://commons.wikimedia.org/wiki/File:Cake_decorated_with_sugar.jpg) — Public domain
+- `karniyarik-7.jpg` — [File:Restaurant André Melkonyan (Lyon) - aubergine farcie à la viande de bœuf (2).jpg](https://commons.wikimedia.org/wiki/File:Restaurant_Andr%C3%A9_Melkonyan_(Lyon)_-_aubergine_farcie_%C3%A0_la_viande_de_b%C5%93uf_(2).jpg) — CC0
 - `kiyma-0.jpg` — [File:Meatballs for Italian wedding soup - November 2024 - Sarah Stierch.jpg](https://commons.wikimedia.org/wiki/File:Meatballs_for_Italian_wedding_soup_-_November_2024_-_Sarah_Stierch.jpg) — CC0
+- `kremali-mantarli-makarna-4.jpg` — [File:Mushroom tagliatelle at Japanese Italia-inspired family restaurant.jpg](https://commons.wikimedia.org/wiki/File:Mushroom_tagliatelle_at_Japanese_Italia-inspired_family_restaurant.jpg) — CC0
 - `kumpir-4.jpg` — [File:BakedPotatoWithButter.jpg](https://commons.wikimedia.org/wiki/File:BakedPotatoWithButter.jpg) — Public domain
 - `mac-cheese-7.jpg` — [File:7323Cuisine of Bulacan 16.jpg](https://commons.wikimedia.org/wiki/File:7323Cuisine_of_Bulacan_16.jpg) — CC0
 - `makarna-3.jpg` — [File:Smoked salmon pasta - Figaros, Brighton 2024-04-19.jpg](https://commons.wikimedia.org/wiki/File:Smoked_salmon_pasta_-_Figaros,_Brighton_2024-04-19.jpg) — CC0
+- `mantar-corbasi-3.jpg` — [File:2020.10.19 Mushrooms cream soup.jpg](https://commons.wikimedia.org/wiki/File:2020.10.19_Mushrooms_cream_soup.jpg) — CC0
+- `mantarli-omlet-0.jpg` — [File:Mushroom Omelette - Breakfast At Tiffany's Brighton.jpg](https://commons.wikimedia.org/wiki/File:Mushroom_Omelette_-_Breakfast_At_Tiffany%27s_Brighton.jpg) — CC0
 - `meksika-5.jpg` — [File:Tacos in a soft tortilla 5.jpg](https://commons.wikimedia.org/wiki/File:Tacos_in_a_soft_tortilla_5.jpg) — CC0
+- `mercimek-corbasi-0.jpg` — [File:Homemade Lentil Soup - Lavash 2025-02-10.jpg](https://commons.wikimedia.org/wiki/File:Homemade_Lentil_Soup_-_Lavash_2025-02-10.jpg) — CC0
 - `mercimek-dal-6.jpg` — [File:Gujarati Dal..JPG](https://commons.wikimedia.org/wiki/File:Gujarati_Dal..JPG) — CC0
+- `mevsim-salata-0.jpg` — [File:Green Salad - Flat Iron 2026-02-24.jpg](https://commons.wikimedia.org/wiki/File:Green_Salad_-_Flat_Iron_2026-02-24.jpg) — CC0
 - `mucadara-0.jpg` — [File:Ailin13VeganRiceAndLentil.JPG](https://commons.wikimedia.org/wiki/File:Ailin13VeganRiceAndLentil.JPG) — CC0
+- `mucver-0.jpg` — [File:Mücver - Etci Kitchen 2025-09-22.jpg](https://commons.wikimedia.org/wiki/File:M%C3%BCcver_-_Etci_Kitchen_2025-09-22.jpg) — CC0
+- `musakka-0.jpg` — [File:Moussaka in Jerusalem, Israel.png](https://commons.wikimedia.org/wiki/File:Moussaka_in_Jerusalem,_Israel.png) — CC0
 - `muzlu-magnolia-2.jpg` — [File:Classic Banana Pudding.jpg](https://commons.wikimedia.org/wiki/File:Classic_Banana_Pudding.jpg) — CC0
 - `nohut-kori-2.jpg` — [File:Chana Masala - Mohammed - Spice Of Life 2024-05-27.jpg](https://commons.wikimedia.org/wiki/File:Chana_Masala_-_Mohammed_-_Spice_Of_Life_2024-05-27.jpg) — CC0
 - `ortadogu-6.jpg` — [File:Falafel in Istanbul, Türkiye.jpg](https://commons.wikimedia.org/wiki/File:Falafel_in_Istanbul,_T%C3%BCrkiye.jpg) — CC0
+- `pankek-0.jpg` — [File:Foodiesfeed.com pouring-honey-on-pancakes-with-walnuts.jpg](https://commons.wikimedia.org/wiki/File:Foodiesfeed.com_pouring-honey-on-pancakes-with-walnuts.jpg) — CC0
 - `patates-5.jpg` — [File:Potatoes-1585060.jpg](https://commons.wikimedia.org/wiki/File:Potatoes-1585060.jpg) — CC0
 - `pilav-0.jpg` — [File:A bowl of rice.jpg](https://commons.wikimedia.org/wiki/File:A_bowl_of_rice.jpg) — CC0
+- `pirinc-pilavi-4.jpg` — [File:Botan Calrose rice 1.jpg](https://commons.wikimedia.org/wiki/File:Botan_Calrose_rice_1.jpg) — CC0
+- `quesadilla-4.jpg` — [File:Chicken Quesadilla dish at Latin Bistro restaurant Summit NJ.JPG](https://commons.wikimedia.org/wiki/File:Chicken_Quesadilla_dish_at_Latin_Bistro_restaurant_Summit_NJ.JPG) — CC0
 - `revani-0.jpg` — [File:Corn revani.jpg](https://commons.wikimedia.org/wiki/File:Corn_revani.jpg) — CC0
 - `sebze-6.jpg` — [File:Colorful winter Vegetables -01.jpg](https://commons.wikimedia.org/wiki/File:Colorful_winter_Vegetables_-01.jpg) — CC0
 - `sebzeli-kori-5.jpg` — [File:Mixed Vegetable Curry.JPG](https://commons.wikimedia.org/wiki/File:Mixed_Vegetable_Curry.JPG) — CC0
@@ -37,14 +59,21 @@ Hepsi Wikimedia Commons'tan, CC0 veya kamu malı (atıf zorunlu değil).
 - `sokak-0.jpg` — [File:Döner Kebab Wrap - What The Pitta.jpg](https://commons.wikimedia.org/wiki/File:D%C3%B6ner_Kebab_Wrap_-_What_The_Pitta.jpg) — CC0
 - `soya-soslu-eriste-0.jpg` — [File:Chinese Chicken Chow Mein.JPG](https://commons.wikimedia.org/wiki/File:Chinese_Chicken_Chow_Mein.JPG) — CC0
 - `soya-soslu-eriste-1.jpg` — [File:Chicken Chow Mein.JPG](https://commons.wikimedia.org/wiki/File:Chicken_Chow_Mein.JPG) — CC0
+- `spagetti-bolonez-1.jpg` — [File:Spaghetti Bolognese.jpg](https://commons.wikimedia.org/wiki/File:Spaghetti_Bolognese.jpg) — Public domain
 - `sutlac-5.jpg` — [File:Mahalabia.JPG](https://commons.wikimedia.org/wiki/File:Mahalabia.JPG) — CC0
 - `tantuni-1.jpg` — [File:Tantuni.jpeg](https://commons.wikimedia.org/wiki/File:Tantuni.jpeg) — CC0
+- `tas-kebabi-4.jpg` — [File:Beef stew with potatoes, carrots, celery, mushrooms, and peas - Massachusetts.jpg](https://commons.wikimedia.org/wiki/File:Beef_stew_with_potatoes,_carrots,_celery,_mushrooms,_and_peas_-_Massachusetts.jpg) — CC0
 - `tavuk-0.jpg` — [File:Roast Chicken - Kitchen Cafe 2023-06-10.jpg](https://commons.wikimedia.org/wiki/File:Roast_Chicken_-_Kitchen_Cafe_2023-06-10.jpg) — CC0
 - `tavuk-nugget-0.jpg` — [File:Impossible chicken nuggets 2.jpg](https://commons.wikimedia.org/wiki/File:Impossible_chicken_nuggets_2.jpg) — CC0
+- `tavuk-salata-2.jpg` — [File:Chicken salad on striped tablecloth.jpg](https://commons.wikimedia.org/wiki/File:Chicken_salad_on_striped_tablecloth.jpg) — CC0
+- `tavuk-sehriye-corbasi-1.jpg` — [File:Chicken noodle soup - Massachusetts 2.jpg](https://commons.wikimedia.org/wiki/File:Chicken_noodle_soup_-_Massachusetts_2.jpg) — CC0
+- `tavuk-sis-firin-4.jpg` — [File:Brochettes de poulet mariné en fin de cuisson au barbecue (avril 2020).jpg](https://commons.wikimedia.org/wiki/File:Brochettes_de_poulet_marin%C3%A9_en_fin_de_cuisson_au_barbecue_(avril_2020).jpg) — CC0
 - `tavuk-souvlaki-6.jpg` — [File:Restaurant Thalámi (Almyrida) - souvláki de poulet avec des frites.jpg](https://commons.wikimedia.org/wiki/File:Restaurant_Thal%C3%A1mi_(Almyrida)_-_souvl%C3%A1ki_de_poulet_avec_des_frites.jpg) — CC0
 - `teriyaki-tavuk-4.jpg` — [File:Teriyaki chicken over fried rice with extra chicken and vegetables from Sarku Japan.jpg](https://commons.wikimedia.org/wiki/File:Teriyaki_chicken_over_fried_rice_with_extra_chicken_and_vegetables_from_Sarku_Japan.jpg) — CC0
+- `ton-makarna-0.jpg` — [File:Tuna on whole wheat linguine, with pesto, olive oil, and black pepper - Massachusetts.jpg](https://commons.wikimedia.org/wiki/File:Tuna_on_whole_wheat_linguine,_with_pesto,_olive_oil,_and_black_pepper_-_Massachusetts.jpg) — CC0
 - `turk-0.jpg` — [File:Kuru Fasulye...JPG](https://commons.wikimedia.org/wiki/File:Kuru_Fasulye...JPG) — CC0
 - `turk-2.jpg` — [File:Kuru Fasulye.JPG](https://commons.wikimedia.org/wiki/File:Kuru_Fasulye.JPG) — CC0
+- `yulaf-lapasi-0.jpg` — [File:2009-365-8 Oatmeal as Experimentation (3180105556).jpg](https://commons.wikimedia.org/wiki/File:2009-365-8_Oatmeal_as_Experimentation_(3180105556).jpg) — CC0
 - `yumurta-1.jpg` — [File:Eggisprotein.jpg](https://commons.wikimedia.org/wiki/File:Eggisprotein.jpg) — Public domain
 - `yunan-salatasi-4.jpg` — [File:Грецький салат (Хоріатікі).jpg](https://commons.wikimedia.org/wiki/File:%D0%93%D1%80%D0%B5%D1%86%D1%8C%D0%BA%D0%B8%D0%B9_%D1%81%D0%B0%D0%BB%D0%B0%D1%82_(%D0%A5%D0%BE%D1%80%D1%96%D0%B0%D1%82%D1%96%D0%BA%D1%96).jpg) — Public domain
 - `yunan-salatasi-6.jpg` — [File:Tavern Library (Likotinarea) - salade grecque.jpg](https://commons.wikimedia.org/wiki/File:Tavern_Library_(Likotinarea)_-_salade_grecque.jpg) — CC0

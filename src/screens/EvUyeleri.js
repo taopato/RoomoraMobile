@@ -25,7 +25,7 @@ export default function EvUyeleri({ route, navigation }) {
   const { user } = useAuth();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
   const houseId = Number(route?.params?.houseId || user?.defaultHouseId || 0);
   const houseName = route?.params?.houseName || user?.defaultHouseName || 'Aktif Ev';
   const routeType = route?.params?.groupType || (houseId === Number(user?.defaultHouseId) ? user?.defaultHouseType : '');
@@ -109,7 +109,7 @@ export default function EvUyeleri({ route, navigation }) {
         contentContainerStyle={[styles.content, { paddingTop: insets.top + 4 }]}
         refreshControl={<RefreshControl refreshing={loading} onRefresh={load} tintColor={theme.colors.primary[600]} />}
       >
-        <PageHeader title={isTrip ? 'Gezi Üyeleri' : 'Ev Üyeleri'} subtitle={houseName} onBack={() => navigation.goBack()} rightIcon="person-add-outline" onRightPress={() => navigation.navigate('DavetEt', { houseId, houseName })} />
+        <PageHeader title={isTrip ? 'Gezi Üyeleri' : 'Ev Üyeleri'} subtitle={houseName} onBack={() => navigation.goBack()} rightIcon="person-add-outline" onRightPress={() => navigation.navigate('DavetEt', { houseId, houseName, groupType: isTrip ? 'Trip' : 'Home' })} />
         {loading ? <LoadingState label={isTrip ? 'Gezi üyeleri yükleniyor...' : 'Ev arkadaşları yükleniyor...'} /> : (
           <>
             <View style={styles.houseCard}>
@@ -144,7 +144,7 @@ export default function EvUyeleri({ route, navigation }) {
               </TouchableOpacity>
             ))}
             {!members.length && <EmptyState icon="people-outline" title="Henüz üye yok" description={isTrip ? 'Arkadaşlarını davet et, gezi harcamalarını birlikte takip edin.' : 'Ev arkadaşlarını davet ederek ortak yaşamı birlikte yönetmeye başlayın.'} />}
-            <PrimaryButton label={isTrip ? 'Arkadaş Davet Et' : 'Ev Arkadaşı Davet Et'} icon="person-add-outline" onPress={() => navigation.navigate('DavetEt', { houseId, houseName })} />
+            <PrimaryButton label={isTrip ? 'Arkadaş Davet Et' : 'Ev Arkadaşı Davet Et'} icon="person-add-outline" onPress={() => navigation.navigate('DavetEt', { houseId, houseName, groupType: isTrip ? 'Trip' : 'Home' })} />
             <SectionHeader title={isTrip ? 'Gezi araçları' : 'Ev araçları'} />
             <View style={styles.tools}>
               <Tool icon="wallet-outline" label="Borç / Alacak" onPress={() => navigation.navigate('DebtSummaryScreen', { houseId, houseName })} styles={styles} theme={theme} />
@@ -166,9 +166,9 @@ function Tool({ icon, label, onPress, styles, theme }) {
   );
 }
 
-const makeStyles = (theme) => StyleSheet.create({
+const makeStyles = (theme, insets) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
-  content: { paddingHorizontal: 20, paddingBottom: 36 },
+  content: { paddingHorizontal: 20, paddingBottom: insets.bottom + 24 },
   houseCard: { flexDirection: 'row', alignItems: 'center', gap: 14, padding: 16, marginTop: 12, borderRadius: 8, backgroundColor: theme.colors.primary[50], borderWidth: 1, borderColor: theme.colors.primary[200] },
   houseIcon: { width: 72, height: 52, borderRadius: 8, overflow: 'hidden', alignItems: 'center', justifyContent: 'center', backgroundColor: theme.colors.surface },
   houseImage: { width: '100%', height: '100%' },

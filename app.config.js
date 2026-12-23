@@ -39,6 +39,7 @@ module.exports = ({ config }) => {
       ],
       '@react-native-community/datetimepicker',
       'expo-status-bar',
+      ['expo-navigation-bar', { enforceContrast: false, style: 'dark' }],
       [
         'expo-notifications',
         {

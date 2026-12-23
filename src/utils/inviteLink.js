@@ -12,10 +12,11 @@ export const isInviteCode = (value) => VALID_LENGTHS.includes(normalizeInviteCod
 
 export const formatInviteCode = (value) => normalizeInviteCode(value).replace(/(.{4})(?=.)/g, '$1 ');
 
-export const buildInviteMessage = ({ link, code, groupName, language = 'tr' }) => {
+export const buildInviteMessage = ({ link, code, groupName, groupType, language = 'tr' }) => {
+  const isTrip = String(groupType ?? '').toLowerCase() === 'trip';
   const name = String(groupName ?? '').trim();
   if (language === 'en') {
-    return `Join ${name ? `our "${name}" group` : 'our group'} on Roomora! Let's track rent, bills and shared expenses together.\n\n${link}\n\nInvite code: ${formatInviteCode(code)}`;
+    return `Join ${name ? `our "${name}" group` : 'our group'} on Roomora! Let's track ${isTrip ? 'our trip' : 'rent, bills and shared'} expenses together.\n\n${link}\n\nInvite code: ${formatInviteCode(code)}`;
   }
-  return `Roomora'da ${name ? `"${name}" grubumuza` : 'grubumuza'} katıl! Kira, fatura ve ortak harcamaları birlikte takip edelim.\n\n${link}\n\nDavet kodu: ${formatInviteCode(code)}`;
+  return `Roomora'da ${name ? `"${name}" grubumuza` : 'grubumuza'} katıl! ${isTrip ? 'Gezi harcamalarını' : 'Kira, fatura ve ortak harcamaları'} birlikte takip edelim.\n\n${link}\n\nDavet kodu: ${formatInviteCode(code)}`;
 };

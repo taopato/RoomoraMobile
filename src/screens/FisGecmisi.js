@@ -88,7 +88,7 @@ export default function FisGecmisi({ navigation, route }) {
   const { user } = useAuth();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
   const houseId = Number(route?.params?.houseId || user?.defaultHouseId || 0);
   const [items, setItems] = useState([]);
   const [sortMode, setSortMode] = useState('added');
@@ -140,9 +140,9 @@ export default function FisGecmisi({ navigation, route }) {
   );
 }
 
-const makeStyles = (theme) => StyleSheet.create({
+const makeStyles = (theme, insets) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
-  content: { paddingHorizontal: 18, paddingBottom: 36 },
+  content: { paddingHorizontal: 18, paddingBottom: insets.bottom + 24 },
   sortLabel: { color: theme.colors.text.secondary, fontFamily: theme.typography.medium, fontSize: 12, marginTop: 14, marginBottom: 8 },
   sortRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 16 },
   deleteAction: { width: 88, marginLeft: 8, marginBottom: 10, borderRadius: 8, backgroundColor: theme.colors.error[600], alignItems: 'center', justifyContent: 'center', gap: 4 },

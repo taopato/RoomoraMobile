@@ -40,7 +40,7 @@ export default function YeniEvGrubu({ navigation }) {
           text: 'Davet Et',
           onPress: () => {
             const routes = [{ name: 'MainTabs' }];
-            if (house?.id) routes.push({ name: 'DavetEt', params: { houseId: house.id, houseName: house.name || value } });
+            if (house?.id) routes.push({ name: 'DavetEt', params: { houseId: house.id, houseName: house.name || value, groupType } });
             navigation.reset({ index: routes.length - 1, routes });
           },
         },

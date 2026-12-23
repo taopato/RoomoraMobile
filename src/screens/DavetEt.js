@@ -50,6 +50,7 @@ export default function DavetEt({ navigation, route }) {
     link: invite.link,
     code: invite.code,
     groupName: route?.params?.houseName || user?.defaultHouseName,
+    groupType: route?.params?.groupType ?? (houseId === Number(user?.defaultHouseId) ? user?.defaultHouseType : undefined),
     language: getActiveLanguage(),
   });
 

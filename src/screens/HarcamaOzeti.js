@@ -29,7 +29,7 @@ export default function HarcamaOzeti({ navigation }) {
   const { user } = useAuth();
   const { theme } = useTheme();
   const insets = useSafeAreaInsets();
-  const styles = useMemo(() => makeStyles(theme), [theme]);
+  const styles = useMemo(() => makeStyles(theme, insets), [theme, insets]);
   const data = useRoomoraDashboard(user);
   const screenError = data.errors?.expenses;
   const [period, setPeriod] = useState('month');
@@ -90,9 +90,9 @@ export default function HarcamaOzeti({ navigation }) {
   );
 }
 
-const makeStyles = (theme) => StyleSheet.create({
+const makeStyles = (theme, insets) => StyleSheet.create({
   screen: { flex: 1, backgroundColor: theme.colors.background },
-  content: { paddingHorizontal: 20, paddingBottom: 36 },
+  content: { paddingHorizontal: 20, paddingBottom: insets.bottom + 24 },
   pills: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginVertical: 12 },
   hero: { borderRadius: 8, backgroundColor: theme.colors.surface, borderWidth: 1, borderColor: theme.colors.neutral[200], padding: 22, alignItems: 'center' },
   heroLabel: { color: theme.colors.text.secondary, fontFamily: theme.typography.medium, fontSize: 14 },

@@ -19,7 +19,7 @@ const sections = [
     title: 'Hesap',
     rows: [
       { icon: 'person-outline', label: 'Profil Düzenle', route: 'ProfilDuzenle' },
-      { icon: 'home-outline', label: 'Evlerim ve Favori Ev', route: 'GrupListesi', showsFavorite: true },
+      { icon: 'home-outline', label: 'Gruplarım ve Favori Grup', route: 'GrupListesi', showsFavorite: true },
       { icon: 'card-outline', label: 'IBAN Bilgileri', route: 'IbanBilgileri' },
     ],
   },
@@ -102,7 +102,7 @@ export default function RoomoraSettings({ navigation }) {
                     <Text style={styles.rowLabel}>{row.label}</Text>
                     {row.showsFavorite && (
                       <Text style={styles.rowValue}>
-                        {user?.defaultHouseName || 'Favori evini seç'}
+                        {user?.defaultHouseName || 'Favori grubunu seç'}
                       </Text>
                     )}
                   </View>
