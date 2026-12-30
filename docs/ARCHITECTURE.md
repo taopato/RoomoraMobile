@@ -2,34 +2,36 @@
 
 ```mermaid
 flowchart LR
-    UI[Expo / React Native ekranlari] --> Auth[AuthContext ve guvenli oturum]
-    UI --> API[services/api.js]
-    UI --> State[hooks ve domain yardimcilari]
+    UI["Expo / React Native ekranları"] --> Auth["AuthContext ve güvenli oturum"]
+    UI --> API["services/api.js"]
+    UI --> State["Hook'lar ve alan yardımcıları"]
     State --> API
-    API --> Backend[Roomora Backend API]
-    Backend --> OCR[Roomora OCR]
-    Backend --> DB[(SQL Server)]
+    API --> Backend["Roomora Backend API"]
+    Backend --> OCR["Roomora OCR"]
+    Backend --> DB[("SQL Server")]
 ```
 
-`App.js` provider'lari ve navigation'i kurar. `src/screens/roomora` ana akislari tasir; `src/screens` altindaki form ve ayrinti ekranlari bu akislardan acilir. `src/services/api.js` HTTP sozlesmesini, `src/shared` ortak tema, i18n ve oturum yardimcilarini tutar. Borc hesaplamasi telefonda yeniden icat edilmez; sunucudan gelen ledger bakiyesi gosterilir.
+`App.js` sağlayıcıları ve ekran geçişlerini kurar. Ana akışlar `src/screens/roomora` içinde, form ve ayrıntı ekranları `src/screens` altında durur. `src/services/api.js` HTTP isteklerini, `src/shared` ortak temayı, dil desteğini ve oturum yardımcılarını tutar. Borç hesabı telefonda yapılmaz, sunucudan gelen bakiye gösterilir.
+
+## Harcamadan ödemeye
 
 ```mermaid
 sequenceDiagram
-    actor User as Kullanici
+    actor User as Kullanıcı
     participant App as Mobil uygulama
     participant API as Backend API
     participant DB as SQL Server
-    User->>App: Tutar, odeyen ve katilimcilari secer
-    App->>API: Harcama olustur
-    API->>DB: Harcama ve kisi paylarini kaydet
+    User->>App: Tutarı, ödeyeni ve katılımcıları seçer
+    App->>API: Harcama oluştur
+    API->>DB: Harcamayı ve kişi paylarını kaydet
     API-->>App: Kaydedilen harcama
-    App->>API: Giderler ve borc ozeti
-    API-->>App: Islemler ve net bakiyeler
-    User->>App: Odeme bildirir
-    App->>API: Odeme bildirimi
-    API-->>App: Karsi tarafin onayi beklenir
+    App->>API: Giderler ve borç özeti
+    API-->>App: İşlemler ve net bakiyeler
+    User->>App: Ödeme bildirir
+    App->>API: Ödeme bildirimi
+    API-->>App: Karşı tarafın onayı beklenir
 ```
 
-## Demo materyal
+## Mağaza görselleri
 
-Magaza goruntuleri `scripts/capture-demo-store.mjs` ile yerel web export'undan ve yakalanan sahte API yanitlarindan uretilir. Script canli API'ye veya gercek kullanici hesabina baglanmaz. Bu dosyalar urun anlatimi icindir; iOS magazasina yerlestirilmeden once Apple'in cihaz yakalama gereklilikleri ayrica dogrulanmalidir.
+`scripts/capture-demo-store.mjs` mağaza görsellerini yerel web çıktısından ve örnek API yanıtlarından üretir. Betik canlı API'ye veya gerçek bir hesaba bağlanmaz.

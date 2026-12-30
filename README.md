@@ -31,6 +31,15 @@ flowchart LR
 
 [Harcama ve ödeme akışı](docs/ARCHITECTURE.md) · [ASP.NET Core API](https://github.com/taopato/RoomoraBackend) · [OCR servisi](https://github.com/taopato/RoomoraOCR)
 
+## Kullanılanlar
+
+| Alan | Teknoloji |
+| --- | --- |
+| Uygulama | React Native 0.86, Expo 57, React Navigation |
+| Veri | TanStack Query, Axios |
+| Test | Alan kuralları için Node betikleri, web çıktısı için Playwright |
+| Yayın | EAS Build ve Submit, GitHub Actions, App Store ve Google Play |
+
 ## Yerel geliştirme
 
 Node.js 22.13 veya üzeri gerekir. [`.env.example`](.env.example) dosyasını `.env` olarak kopyalayın ve `EXPO_PUBLIC_API_URL` değerini geliştirme API adresine ayarlayın. Native modülleri bir Expo development build ile deneyin.
